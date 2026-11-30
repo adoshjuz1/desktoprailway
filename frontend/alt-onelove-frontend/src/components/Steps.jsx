@@ -1,17 +1,20 @@
 import { Fragment } from 'react';
+import { useI18n } from '../i18n/context';
 
-const STEPS = ['Результаты поиска', 'Выбор места', 'Бронирование', 'Оплата', 'Ваш заказ'];
+const STEP_KEYS = ['steps.search', 'steps.seats', 'steps.booking', 'steps.payment', 'steps.order'];
 
 // Хлебные крошки оформления заказа, один компонент на все страницы.
 // current — номер активного шага (0–4).
 // onStepClick(i) — необязательный: если передан, пройденные шаги становятся кнопками.
 export default function Steps({ current, onStepClick, className = 'mb-4' }) {
+  const { t } = useI18n();
   return (
     <nav
-      aria-label="Шаги оформления заказа"
+      aria-label={t('steps.aria')}
       className={`d-flex flex-wrap gap-2 align-items-center small ${className}`}
     >
-      {STEPS.map((title, i) => {
+      {STEP_KEYS.map((stepKey, i) => {
+        const title = t(stepKey);
         const done = i < current;
         const active = i === current;
         const content = (
@@ -22,7 +25,7 @@ export default function Steps({ current, onStepClick, className = 'mb-4' }) {
         );
 
         return (
-          <Fragment key={title}>
+          <Fragment key={stepKey}>
             {done && onStepClick ? (
               <button
                 type="button"
@@ -41,7 +44,7 @@ export default function Steps({ current, onStepClick, className = 'mb-4' }) {
                 {content}
               </span>
             )}
-            {i < STEPS.length - 1 && <i className="bi bi-chevron-right text-muted"></i>}
+            {i < STEP_KEYS.length - 1 && <i className="bi bi-chevron-right text-muted"></i>}
           </Fragment>
         );
       })}
