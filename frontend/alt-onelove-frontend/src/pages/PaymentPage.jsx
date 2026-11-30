@@ -2,9 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { trainsApi, apiErrorMessage } from '../api';
 import Steps from '../components/Steps';
+import { useI18n } from '../i18n/context';
 
 
-const money = (n) => `${Math.round(n).toLocaleString('ru-RU')} ₸`;
+const money = (n, locale = 'ru-RU') => `${Math.round(n).toLocaleString(locale)} ₸`;
 
 const cardStyle = {
   backgroundColor: 'var(--card-bg)',
@@ -13,31 +14,10 @@ const cardStyle = {
 };
 
 const PAYMENT_METHODS = [
-  {
-    id: 'card',
-    title: 'Банковской картой',
-    icon: 'bi-credit-card-2-front',
-    color: '#00B4D8',
-  },
-  {
-    id: 'kaspi',
-    title: 'Kaspi.kz',
-    icon: 'bi-phone',
-    color: '#F14635',
-  },
-  {
-    id: 'installment',
-    title: 'В рассрочку на 4 месяца',
-    icon: 'bi-calendar3',
-    color: '#22C55E',
-    badge: 'узнай свой лимит',
-  },
-  {
-    id: 'mobile',
-    title: 'С баланса мобильного (Kcell, Tele2, Altel)',
-    icon: 'bi-phone-fill',
-    color: '#8B5CF6',
-  },
+  { id: 'card', titleKey: 'payment.methodCard', icon: 'bi-credit-card-2-front', color: '#00B4D8' },
+  { id: 'kaspi', titleKey: 'payment.methodKaspi', icon: 'bi-phone', color: '#F14635' },
+  { id: 'installment', titleKey: 'payment.methodInstallment', icon: 'bi-calendar3', color: '#22C55E', badgeKey: 'payment.limitBadge' },
+  { id: 'mobile', titleKey: 'payment.methodMobile', icon: 'bi-phone-fill', color: '#8B5CF6' },
 ];
 
 function formatTimer(seconds) {
@@ -50,6 +30,7 @@ function formatTimer(seconds) {
 export default function PaymentPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t, tc, tcar, locale } = useI18n();
   const payload = location.state; // данные из BookingPage
 
   const [method, setMethod] = useState('card');
@@ -108,11 +89,11 @@ export default function PaymentPage() {
     return (
       <div className="container my-5 text-center">
         <div className="alert alert-warning d-inline-block">
-          Сначала заполните данные бронирования.
+          {t('payment.noData')}
         </div>
         <div>
           <Link to="/" className="btn btn-teal mt-3">
-            На главную
+            {t('booking.toHome')}
           </Link>
         </div>
       </div>
@@ -135,10 +116,10 @@ export default function PaymentPage() {
     if (method !== 'card') return {};
     const e = {};
     const digits = cardNumber.replace(/\s/g, '');
-    if (digits.length < 16) e.cardNumber = 'Введите 16 цифр номера карты';
-    if (!/^\d{2}\/\d{2}$/.test(cardExpiry)) e.cardExpiry = 'Формат ММ/ГГ';
-    if (cardCvv.length < 3) e.cardCvv = 'Введите CVV';
-    if (!cardName.trim()) e.cardName = 'Укажите имя владельца';
+    if (digits.length < 16) e.cardNumber = t('payment.errCardNumber');
+    if (!/^\d{2}\/\d{2}$/.test(cardExpiry)) e.cardExpiry = t('payment.errExpiry');
+    if (cardCvv.length < 3) e.cardCvv = t('payment.errCvv');
+    if (!cardName.trim()) e.cardName = t('payment.errCardName');
     return e;
   };
 
@@ -149,7 +130,7 @@ export default function PaymentPage() {
     if (Object.keys(e).length > 0) return;
 
     if (secondsLeft <= 0) {
-      setApiError('Время на оплату истекло. Вернитесь и выберите места заново.');
+      setApiError(t('payment.expired'));
       return;
     }
 
@@ -171,7 +152,7 @@ export default function PaymentPage() {
       });
     } catch (err) {
       if (err.response?.status === 410) setSecondsLeft(0);
-      setApiError(apiErrorMessage(err, 'Не удалось связаться с сервером. Попробуйте ещё раз.'));
+      setApiError(apiErrorMessage(err, t('payment.errServer')));
     } finally {
       setSubmitting(false);
     }
@@ -184,12 +165,12 @@ export default function PaymentPage() {
 
       {secondsLeft <= 0 && (
         <div className="alert alert-warning">
-          Время на оплату истекло, места освобождены. <Link to="/">Выберите места заново</Link>
+          {t('payment.expiredShort')} <Link to="/">{t('payment.chooseAgain')}</Link>
         </div>
       )}
 
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-        <h4 className="fw-bold mb-0">Оплата</h4>
+        <h4 className="fw-bold mb-0">{t('payment.title')}</h4>
         <div
           className="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 small"
           style={{
@@ -199,7 +180,7 @@ export default function PaymentPage() {
         >
           <i className="bi bi-clock"></i>
           <span>
-            Время на оплату: <strong>{formatTimer(secondsLeft)}</strong>
+            {t('payment.timeLeft', { time: formatTimer(secondsLeft) })}
           </span>
         </div>
       </div>
@@ -246,7 +227,7 @@ export default function PaymentPage() {
                     >
                       <i className={`bi ${m.icon}`}></i>
                     </span>
-                    <span className="flex-grow-1 fw-medium">{m.title}</span>
+                    <span className="flex-grow-1 fw-medium">{t(m.titleKey)}</span>
                     {m.badge && (
                       <span className="badge rounded-pill border small fw-normal" style={{ backgroundColor: 'var(--card-inset)', color: 'var(--text-color)' }}>
                         {m.badge}
@@ -262,10 +243,10 @@ export default function PaymentPage() {
           {/* Форма карты — только при выборе «Банковской картой» */}
           {method === 'card' && (
             <div className="card border rounded-4 p-3 p-md-4 mb-4" style={cardStyle}>
-              <h6 className="fw-bold mb-3">Данные вашей карты</h6>
+              <h6 className="fw-bold mb-3">{t('payment.cardData')}</h6>
               <div className="row g-3">
                 <div className="col-12">
-                  <label className="form-label small text-muted mb-1">Номер карты</label>
+                  <label className="form-label small text-muted mb-1">{t('payment.cardNumber')}</label>
                   <input
                     type="text"
                     className={`form-control ${cardErrors.cardNumber ? 'is-invalid' : ''}`}
@@ -283,7 +264,7 @@ export default function PaymentPage() {
                   )}
                 </div>
                 <div className="col-6 col-md-4">
-                  <label className="form-label small text-muted mb-1">Срок действия</label>
+                  <label className="form-label small text-muted mb-1">{t('payment.expiry')}</label>
                   <input
                     type="text"
                     className={`form-control ${cardErrors.cardExpiry ? 'is-invalid' : ''}`}
@@ -301,7 +282,7 @@ export default function PaymentPage() {
                   )}
                 </div>
                 <div className="col-6 col-md-4">
-                  <label className="form-label small text-muted mb-1">CVV/CVC</label>
+                  <label className="form-label small text-muted mb-1">{t('payment.cvv')}</label>
                   <input
                     type="password"
                     className={`form-control ${cardErrors.cardCvv ? 'is-invalid' : ''}`}
@@ -315,7 +296,7 @@ export default function PaymentPage() {
                   )}
                 </div>
                 <div className="col-12 col-md-8">
-                  <label className="form-label small text-muted mb-1">Имя владельца карты</label>
+                  <label className="form-label small text-muted mb-1">{t('payment.cardName')}</label>
                   <input
                     type="text"
                     className={`form-control ${cardErrors.cardName ? 'is-invalid' : ''}`}
@@ -332,7 +313,7 @@ export default function PaymentPage() {
               <div className="d-flex flex-wrap align-items-center gap-3 mt-4 small text-muted">
                 <span>
                   <i className="bi bi-shield-lock me-1"></i>
-                  Передача информации защищена SSL
+                  {t('payment.ssl')}
                 </span>
                 <span className="opacity-75">Visa · Mastercard · PCI DSS</span>
               </div>
@@ -342,30 +323,27 @@ export default function PaymentPage() {
           {method === 'kaspi' && (
             <div className="card border rounded-4 p-4 mb-4 text-center" style={cardStyle}>
               <i className="bi bi-qr-code" style={{ fontSize: '3rem', color: '#F14635' }}></i>
-              <p className="mt-3 mb-1 fw-medium">Оплата через Kaspi.kz</p>
+              <p className="mt-3 mb-1 fw-medium">{t('payment.kaspiTitle')}</p>
               <p className="small text-muted mb-0">
-                После нажатия «Оплатить» откроется приложение Kaspi или страница оплаты.
+                {t('payment.kaspiText')}
               </p>
             </div>
           )}
 
           {method === 'installment' && (
             <div className="card border rounded-4 p-4 mb-4" style={cardStyle}>
-              <p className="mb-2 fw-medium">Рассрочка на 4 месяца</p>
+              <p className="mb-2 fw-medium">{t('payment.installmentTitle')}</p>
               <p className="small text-muted mb-0">
-                Примерный платёж:{' '}
-                <strong>{money(Math.ceil(total / 4))}</strong> × 4 мес. Точные условия
-                зависят от банка.
+                {t('payment.installmentText', { amount: money(Math.ceil(total / 4)) })}
               </p>
             </div>
           )}
 
           {method === 'mobile' && (
             <div className="card border rounded-4 p-4 mb-4" style={cardStyle}>
-              <p className="mb-2 fw-medium">Оплата с баланса мобильного</p>
+              <p className="mb-2 fw-medium">{t('payment.mobileTitle')}</p>
               <p className="small text-muted mb-0">
-                Доступно для абонентов Kcell, Tele2 и Altel. После подтверждения сумма
-                будет списана с баланса телефона.
+                {t('payment.mobileText')}
               </p>
             </div>
           )}
@@ -386,9 +364,9 @@ export default function PaymentPage() {
                   <i className="bi bi-gift"></i>
                 </span>
                 <div>
-                  <div className="fw-medium small">У меня есть промокод или подарочный сертификат</div>
+                  <div className="fw-medium small">{t('payment.promoTitle')}</div>
                   <div className="text-muted" style={{ fontSize: '0.75rem' }}>
-                    Можно использовать только одну программу за раз
+                    {t('payment.promoHint')}
                   </div>
                 </div>
               </div>
@@ -408,7 +386,7 @@ export default function PaymentPage() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Введите промокод"
+                  placeholder={t('payment.promoPlaceholder')}
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 />
@@ -431,7 +409,7 @@ export default function PaymentPage() {
               disabled={submitting}
             >
               <i className="bi bi-arrow-left me-1"></i>
-              Назад к бронированию
+              {t('payment.back')}
             </button>
             <button
               type="button"
@@ -440,7 +418,7 @@ export default function PaymentPage() {
               disabled={submitting || secondsLeft <= 0}
               onClick={handlePay}
             >
-              {submitting ? 'Оплачиваем...' : `Оплатить ${money(total)}`}
+              {submitting ? t('payment.paying') : t('payment.pay', { amount: money(total) })}
             </button>
           </div>
         </div>
@@ -452,27 +430,26 @@ export default function PaymentPage() {
             style={{ ...cardStyle, top: '20px' }}
           >
             <div className="d-flex align-items-center justify-content-between mb-2">
-              <h6 className="fw-bold mb-0">Маршрут</h6>
+              <h6 className="fw-bold mb-0">{t('payment.route')}</h6>
               <i className="bi bi-chevron-up text-muted small"></i>
             </div>
             <div className="fw-semibold">
-              {order.fromCity} → {order.toCity}
+              {tc(order.fromCity)} → {tc(order.toCity)}
             </div>
             <div className="small text-muted mb-1">
               {order.departureDate}, {order.departureTime} → {order.arrivalDate},{' '}
               {order.arrivalTime}
             </div>
             <div className="small text-muted mb-3">
-              Поезд {order.trainNumber} · вагон {order.carriageNumber} (
-              {order.carriageType})
+              {t('booking.trainInfo', { number: order.trainNumber, carriage: order.carriageNumber, type: tcar(order.carriageType) })}
             </div>
 
             <hr style={{ borderColor: 'var(--border-color)' }} />
-            <h6 className="fw-bold mb-2">Пассажиры</h6>
+            <h6 className="fw-bold mb-2">{t('payment.passengers')}</h6>
             {order.seats.map((s, i) => (
               <div key={s.number} className="d-flex justify-content-between small mb-1">
                 <span>
-                  Пассажир {i + 1} · место {s.number}
+                  {t('payment.passengerSeat', { n: i + 1, seat: s.number })}
                 </span>
                 <span>{money(s.price)}</span>
               </div>
@@ -481,16 +458,16 @@ export default function PaymentPage() {
             {(refundGuarantee || fastRefund) && (
               <>
                 <hr style={{ borderColor: 'var(--border-color)' }} />
-                <h6 className="fw-bold mb-2">Дополнительные услуги</h6>
+                <h6 className="fw-bold mb-2">{t('payment.extras')}</h6>
                 {refundGuarantee && (
                   <div className="d-flex justify-content-between small mb-1">
-                    <span>Гарантия возврата денег</span>
+                    <span>{t('booking.guaranteeTitle')}</span>
                     <span>{money(guaranteePrice)}</span>
                   </div>
                 )}
                 {fastRefund && (
                   <div className="d-flex justify-content-between small mb-1">
-                    <span>Быстрый возврат средств</span>
+                    <span>{t('booking.fastRefundTitle')}</span>
                     <span>{money(fastRefundPrice)}</span>
                   </div>
                 )}
@@ -499,7 +476,7 @@ export default function PaymentPage() {
 
             <hr style={{ borderColor: 'var(--border-color)' }} />
             <div className="d-flex justify-content-between fs-5 fw-bold">
-              <span>Всего</span>
+              <span>{t('payment.total')}</span>
               <span>{money(total)}</span>
             </div>
           </div>
