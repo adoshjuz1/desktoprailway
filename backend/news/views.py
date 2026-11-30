@@ -1,15 +1,21 @@
 from django.shortcuts import get_object_or_404, render
-from rest_framework.decorators import api_view
+from django.db.models import Q
+from django.contrib.auth.models import User
+from django.contrib.auth import authenticate
+from django.views.decorators.csrf import csrf_exempt
+
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
-from django.db.models import Q
-from .models import Post, Category
-from .serializers import PostSerializer, CategorySerializer
-from django.contrib.auth.models import User
-from django.contrib.auth import authenticate, login, logout
 from rest_framework import status
 
+from .models import Post, Category
+from .serializers import PostSerializer, CategorySerializer
+
 @api_view(['POST'])
+@authentication_classes([])  # Отключаем встроенную сессионную аутентификацию DRF
+@permission_classes([])      # Разрешаем доступ без авторизации
+@csrf_exempt                 # Полностью отключаем проверку CSRF-токена для этого эндпоинта
 def api_register(request):
     username = request.data.get('username') or request.data.get('email')
     password = request.data.get('password')
@@ -25,13 +31,17 @@ def api_register(request):
     return Response({'message': 'Регистрация прошла успешно! Теперь вы можете войти.'}, status=status.HTTP_201_CREATED)
 
 @api_view(['POST'])
+@authentication_classes([])  # Отключаем встроенную сессионную аутентификацию DRF
+@permission_classes([])      # Разрешаем доступ без авторизации
+@csrf_exempt                 # Полностью отключаем проверку CSRF-токена для этого эндпоинта
 def api_login(request):
     username = request.data.get('username') or request.data.get('email')
     password = request.data.get('password')
 
-    user = authenticate(request, username=username, password=password)
+    # Аутентифицируем пользователя напрямую, без привязки браузерной сессии
+    user = authenticate(username=username, password=password)
+    
     if user is not None:
-        login(request, user)
         # Получаем полное имя (first_name) или логин, если имя не заполнено
         display_name = user.first_name if user.first_name else user.username
         return Response({
@@ -63,7 +73,6 @@ SEARCH_FIELDS = (
     'title', 'title_kaz', 'title_rus', 'title_eng',
     'short_description', 'short_description_kaz', 'short_description_rus', 'short_description_eng',
 )
-
 
 @api_view(['GET'])
 def api_posts_list(request):
@@ -109,7 +118,6 @@ def api_post_related(request, pk):
 
     serializer = PostSerializer(related, many=True, context={'request': request})
     return Response(serializer.data)
-
 
 @api_view(['GET'])
 def api_categories_list(request):

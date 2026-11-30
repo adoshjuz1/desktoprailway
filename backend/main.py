@@ -649,6 +649,8 @@ def list_bookings(user_email: Optional[str] = Query(None), db: Session = Depends
             "to_city": train.to_city if train else "",
             "travel_date": b.travel_date,
             "departure_time": train.departure_time if train else "",
+            "arrival_time": train.arrival_time if train else "",
+            "duration_text": train.duration_text if train else "",
             "carriage_number": b.carriage_number,
             "tickets_price": b.tickets_price,
             "extras_price": b.extras_price,
