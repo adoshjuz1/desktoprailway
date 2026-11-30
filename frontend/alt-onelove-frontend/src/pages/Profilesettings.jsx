@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useI18n } from '../i18n/context';
 
 const cardStyle = {
   backgroundColor: 'var(--card-bg)',
@@ -9,6 +10,7 @@ const cardStyle = {
 const STORAGE_KEY = 'profile_settings';
 
 export default function Profilesettings() {
+  const { lang, setLang } = useI18n();
   let user = null;
   try {
     user = JSON.parse(localStorage.getItem('user') || 'null');
@@ -25,7 +27,7 @@ export default function Profilesettings() {
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
-    language: localStorage.getItem('selected_lang') || 'ru',
+    language: lang,
     subscribe: false,
     orgName: '',
     orgBin: '',
@@ -66,7 +68,7 @@ export default function Profilesettings() {
     delete toSave.confirmPassword;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
     if (form.language) {
-      localStorage.setItem('selected_lang', form.language);
+      setLang(form.language); // язык сайта меняется сразу, без перезагрузки
     }
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
