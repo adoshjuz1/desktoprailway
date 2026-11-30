@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { loadSavedPassengers, saveSavedPassengers } from '../savedPassengers';
 import { useToast } from '../toast';
+import { useI18n } from '../i18n/context';
 
 const cardStyle = {
   backgroundColor: 'var(--card-bg)',
@@ -19,6 +20,7 @@ const emptyForm = () => ({
 });
 
 export default function SavedPassengersPage() {
+  const { t } = useI18n();
   const toast = useToast();
   const [list, setList] = useState(loadSavedPassengers);
   const [editingId, setEditingId] = useState(null);
@@ -50,11 +52,11 @@ export default function SavedPassengersPage() {
 
   const save = () => {
     if (!form.fullName.trim() || !form.documentNumber.trim()) {
-      toast.error('Укажите ФИО и номер документа');
+      toast.error(t('passengers.errRequired'));
       return;
     }
     if (form.iin && form.iin.length !== 12) {
-      toast.error('ИИН должен состоять из 12 цифр или остаться пустым');
+      toast.error(t('passengers.errIin'));
       return;
     }
     if (editingId) {
@@ -89,39 +91,37 @@ export default function SavedPassengersPage() {
 
   return (
     <div>
-      <h5 className="fw-bold mb-3">Сохранённые данные пассажиров</h5>
+      <h5 className="fw-bold mb-3">{t('passengers.title')}</h5>
 
       <div className="alert alert-info small py-2">
         <div className="mb-1">
           <i className="bi bi-check-circle-fill text-success me-1"></i>
-          Здесь хранятся данные пассажиров для быстрых покупок: они подставляются при бронировании.
-          Данные хранятся только в этом браузере.
+          {t('passengers.info')}
         </div>
         <div className="text-muted">
           <i className="bi bi-exclamation-triangle-fill text-warning me-1"></i>
-          Чтобы изменить информацию о пассажирах в созданном заказе, выберите «Редактирование
-          пассажиров» в деталях этого заказа
+          {t('passengers.note')}
         </div>
       </div>
 
       <button type="button" className="btn btn-outline-secondary w-100 mb-3" onClick={startAdd}>
-        + Добавить пассажира
+        + {t('passengers.add')}
       </button>
 
       {showForm && (
         <div className="card border rounded-4 p-3 p-md-4 mb-3" style={cardStyle}>
           <div className="row g-3">
             <div className="col-md-6">
-              <label className="form-label small text-muted">ФИО</label>
+              <label className="form-label small text-muted">{t('passengers.fullName')}</label>
               <input
                 className="form-control"
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                placeholder="Имя Фамилия"
+                placeholder={t('passengers.fullName')}
               />
             </div>
             <div className="col-md-6">
-              <label className="form-label small text-muted">Гражданство</label>
+              <label className="form-label small text-muted">{t('passengers.citizenship')}</label>
               <input
                 className="form-control"
                 value={form.citizenship}
@@ -129,7 +129,7 @@ export default function SavedPassengersPage() {
               />
             </div>
             <div className="col-md-6">
-              <label className="form-label small text-muted">Тип документа</label>
+              <label className="form-label small text-muted">{t('passengers.docType')}</label>
               <select
                 className="form-select"
                 value={form.documentType}
@@ -143,7 +143,7 @@ export default function SavedPassengersPage() {
               </select>
             </div>
             <div className="col-md-6">
-              <label className="form-label small text-muted">Номер документа</label>
+              <label className="form-label small text-muted">{t('passengers.docNumber')}</label>
               <input
                 className="form-control"
                 value={form.documentNumber}
@@ -151,7 +151,7 @@ export default function SavedPassengersPage() {
               />
             </div>
             <div className="col-md-6">
-              <label className="form-label small text-muted">ИИН (необязательно, 12 цифр)</label>
+              <label className="form-label small text-muted">{t('passengers.iin')}</label>
               <input
                 className="form-control"
                 inputMode="numeric"
@@ -162,9 +162,7 @@ export default function SavedPassengersPage() {
             </div>
           </div>
           <div className="d-flex gap-2 mt-3">
-            <button type="button" className="btn btn-teal" onClick={save}>
-              Сохранить
-            </button>
+            <button type="button" className="btn btn-teal" onClick={save}>{t('passengers.save')}</button>
             <button
               type="button"
               className="btn btn-outline-secondary"
@@ -172,9 +170,7 @@ export default function SavedPassengersPage() {
                 setShowForm(false);
                 setEditingId(null);
               }}
-            >
-              Отмена
-            </button>
+            >{t('passengers.cancel')}</button>
           </div>
         </div>
       )}
@@ -195,7 +191,7 @@ export default function SavedPassengersPage() {
                   {p.iin && (
                     <>
                       <span className="mx-2">·</span>
-                      ИИН ••••••••{p.iin.slice(-4)}
+                      {t('passengers.iin').split('(')[0].trim()} ••••••••{p.iin.slice(-4)}
                     </>
                   )}
                 </div>
@@ -205,16 +201,14 @@ export default function SavedPassengersPage() {
                   type="button"
                   className="btn btn-sm btn-link text-danger text-decoration-none"
                   onClick={() => remove(p.id)}
-                >
-                  Удалить
-                </button>
+                >{t('passengers.delete')}</button>
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-secondary"
                   onClick={() => startEdit(p)}
                 >
                   <i className="bi bi-pencil me-1"></i>
-                  Редактировать
+                  {t('passengers.edit')}
                 </button>
               </div>
             </div>

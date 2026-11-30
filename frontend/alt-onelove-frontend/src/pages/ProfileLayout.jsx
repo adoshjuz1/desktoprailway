@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useI18n } from '../i18n/context';
 
 const cardStyle = {
   backgroundColor: 'var(--card-bg)',
@@ -8,16 +9,17 @@ const cardStyle = {
 };
 
 const MENU = [
-  { to: '/my-tickets', label: 'Ж/Д билеты', icon: 'bi-train-front' },
-  { to: '/insurance', label: 'Страховки', icon: 'bi-shield-check' },
-  { to: '/saved-passengers', label: 'Сохранённые данные пассажиров', icon: 'bi-people' },
-  { to: '/loyalty', label: 'Программы лояльности', icon: 'bi-gift' },
-  { to: '/payment-cards', label: 'Мои платёжные карты', icon: 'bi-credit-card' },
-  { to: '/profile-settings', label: 'Настройка профиля', icon: 'bi-gear' },
+  { to: '/my-tickets', key: 'profile.menuTickets', icon: 'bi-train-front' },
+  { to: '/insurance', key: 'profile.menuInsurance', icon: 'bi-shield-check' },
+  { to: '/saved-passengers', key: 'profile.menuPassengers', icon: 'bi-people' },
+  { to: '/loyalty', key: 'profile.menuLoyalty', icon: 'bi-gift' },
+  { to: '/payment-cards', key: 'profile.menuCards', icon: 'bi-credit-card' },
+  { to: '/profile-settings', key: 'profile.menuSettings', icon: 'bi-gear' },
 ];
 
 export default function ProfileLayout() {
   const navigate = useNavigate();
+  const { t } = useI18n();
 
   let user = null;
   try {
@@ -30,7 +32,7 @@ export default function ProfileLayout() {
     return (
       <div className="container my-5 text-center">
         <div className="alert alert-warning d-inline-block">
-          Войдите в аккаунт, чтобы открыть личный кабинет.
+          {t('profile.loginRequired')}
         </div>
         <div>
           <button
@@ -51,13 +53,13 @@ export default function ProfileLayout() {
   return (
     <div className="container my-4 my-md-5">
       <div className="d-flex align-items-center justify-content-between mb-4">
-        <h5 className="mb-0 fw-semibold">Приветствуем, {displayName}</h5>
+        <h5 className="mb-0 fw-semibold">{t('profile.welcome', { name: displayName })}</h5>
         <button
           type="button"
           className="btn btn-sm btn-outline-secondary rounded-circle"
           style={{ width: 36, height: 36 }}
           onClick={() => navigate('/')}
-          title="Закрыть"
+          title={t('profile.close')}
         >
           <i className="bi bi-x-lg"></i>
         </button>
@@ -84,7 +86,7 @@ export default function ProfileLayout() {
                   })}
                 >
                   <i className={`bi ${item.icon}`}></i>
-                  <span className="small">{item.label}</span>
+                  <span className="small">{t(item.key)}</span>
                 </NavLink>
               ))}
             </nav>

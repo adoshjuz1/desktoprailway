@@ -10,7 +10,7 @@ const cardStyle = {
 const STORAGE_KEY = 'profile_settings';
 
 export default function Profilesettings() {
-  const { lang, setLang } = useI18n();
+  const { t, lang, setLang } = useI18n();
   let user = null;
   try {
     user = JSON.parse(localStorage.getItem('user') || 'null');
@@ -78,7 +78,7 @@ export default function Profilesettings() {
 
   return (
     <form onSubmit={handleSave}>
-      <h5 className="fw-bold mb-3">Настройка профиля</h5>
+      <h5 className="fw-bold mb-3">{t('settings.title')}</h5>
 
       {/* Avatar */}
       <div className="card border rounded-4 p-3 mb-3" style={cardStyle}>
@@ -96,16 +96,14 @@ export default function Profilesettings() {
           </div>
           <div>
             <div className="fw-semibold small">Avatar</div>
-            <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" disabled>
-              Загрузить фото
-            </button>
+            <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" disabled>{t('settings.uploadPhoto')}</button>
           </div>
         </div>
       </div>
 
       {/* Personal */}
       <div className="card border rounded-4 p-3 p-md-4 mb-3" style={cardStyle}>
-        <h6 className="fw-bold mb-3">Персональные данные</h6>
+        <h6 className="fw-bold mb-3">{t('settings.personal')}</h6>
         <div className="row g-3">
           <div className="col-md-4">
             <label className="form-label small text-muted">Пол</label>
@@ -115,8 +113,8 @@ export default function Profilesettings() {
               onChange={(e) => set('gender', e.target.value)}
             >
               <option value="">—</option>
-              <option value="m">Мужской</option>
-              <option value="f">Женский</option>
+              <option value="m">{t('settings.male')}</option>
+              <option value="f">{t('settings.female')}</option>
             </select>
           </div>
           <div className="col-md-4">
@@ -128,7 +126,7 @@ export default function Profilesettings() {
             />
           </div>
           <div className="col-md-4">
-            <label className="form-label small text-muted">Дата рождения</label>
+            <label className="form-label small text-muted">{t('settings.birthDate')}</label>
             <input
               type="date"
               className="form-control"
@@ -141,14 +139,14 @@ export default function Profilesettings() {
 
       {/* Contacts */}
       <div className="card border rounded-4 p-3 p-md-4 mb-3" style={cardStyle}>
-        <h6 className="fw-bold mb-3">Контактные данные покупателя</h6>
+        <h6 className="fw-bold mb-3">{t('settings.contacts')}</h6>
         <div className="row g-3">
           <div className="col-md-6">
             <label className="form-label small text-muted">Email</label>
             <input className="form-control" value={form.email} disabled />
           </div>
           <div className="col-md-6">
-            <label className="form-label small text-muted">Номер телефона</label>
+            <label className="form-label small text-muted">{t('settings.phone')}</label>
             <div className="input-group">
               <span className="input-group-text">+7</span>
               <input
@@ -164,10 +162,10 @@ export default function Profilesettings() {
 
       {/* Password */}
       <div className="card border rounded-4 p-3 p-md-4 mb-3" style={cardStyle}>
-        <h6 className="fw-bold mb-3">Изменение пароля</h6>
+        <h6 className="fw-bold mb-3">{t('settings.changePassword')}</h6>
         <div className="row g-3">
           <div className="col-md-4">
-            <label className="form-label small text-muted">Текущий пароль</label>
+            <label className="form-label small text-muted">{t('settings.currentPassword')}</label>
             <input
               type="password"
               className="form-control"
@@ -176,7 +174,7 @@ export default function Profilesettings() {
             />
           </div>
           <div className="col-md-4">
-            <label className="form-label small text-muted">Новый пароль</label>
+            <label className="form-label small text-muted">{t('settings.newPassword')}</label>
             <input
               type="password"
               className="form-control"
@@ -185,7 +183,7 @@ export default function Profilesettings() {
             />
           </div>
           <div className="col-md-4">
-            <label className="form-label small text-muted">Повторите новый пароль</label>
+            <label className="form-label small text-muted">{t('settings.confirmPassword')}</label>
             <input
               type="password"
               className="form-control"
@@ -195,28 +193,28 @@ export default function Profilesettings() {
           </div>
         </div>
         <p className="small text-muted mt-2 mb-0">
-          Смена пароля в учебной версии только на фронтенде (не отправляется на сервер).
+          {t('settings.passwordNote')}
         </p>
       </div>
 
       {/* Language */}
       <div className="card border rounded-4 p-3 p-md-4 mb-3" style={cardStyle}>
-        <h6 className="fw-bold mb-3">Язык</h6>
+        <h6 className="fw-bold mb-3">{t('settings.language')}</h6>
         <select
           className="form-select"
           style={{ maxWidth: 240 }}
           value={form.language}
           onChange={(e) => set('language', e.target.value)}
         >
-          <option value="ru">Русский</option>
-          <option value="kz">Қазақша</option>
-          <option value="en">English</option>
+          <option value="ru">{t('settings.russian')}</option>
+          <option value="kz">{t('settings.kazakh')}</option>
+          <option value="en">{t('settings.english')}</option>
         </select>
       </div>
 
       {/* Subscribe */}
       <div className="card border rounded-4 p-3 p-md-4 mb-3" style={cardStyle}>
-        <h6 className="fw-bold mb-3">Настройки подписки</h6>
+        <h6 className="fw-bold mb-3">{t('settings.subscription')}</h6>
         <div className="form-check form-switch">
           <input
             className="form-check-input"
@@ -227,22 +225,21 @@ export default function Profilesettings() {
             onChange={(e) => set('subscribe', e.target.checked)}
           />
           <label className="form-check-label small" htmlFor="subscribeSwitch">
-            Я хочу получать информацию о спецпредложениях, акциях и дополнительных услугах по
-            email/телефону.
+            {t('settings.subscribeText')}
           </label>
         </div>
         <p className="small text-muted mt-2 mb-0">
-          Отписаться от рассылки можно в личном кабинете или по ссылке в любом письме.
+          {t('settings.unsubscribeNote')}
         </p>
       </div>
 
       {/* Legal entity */}
-      <h6 className="fw-bold mb-3">Реквизиты юридического лица</h6>
+      <h6 className="fw-bold mb-3">{t('settings.legal')}</h6>
       <div className="card border rounded-4 p-3 p-md-4 mb-3" style={cardStyle}>
-        <h6 className="fw-semibold mb-3">Организация</h6>
+        <h6 className="fw-semibold mb-3">{t('settings.organization')}</h6>
         <div className="row g-3 mb-3">
           <div className="col-md-6">
-            <label className="form-label small text-muted">Название организации</label>
+            <label className="form-label small text-muted">{t('settings.orgName')}</label>
             <input
               className="form-control"
               value={form.orgName}
@@ -267,12 +264,12 @@ export default function Profilesettings() {
           </div>
         </div>
 
-        <h6 className="fw-semibold mb-2">Юридический адрес</h6>
+        <h6 className="fw-semibold mb-2">{t('settings.legalAddress')}</h6>
         <div className="row g-3 mb-3">
           <div className="col-md-4">
             <input
               className="form-control"
-              placeholder="Юридический адрес"
+              placeholder={t('settings.legalAddress')}
               value={form.legalAddress}
               onChange={(e) => set('legalAddress', e.target.value)}
             />
@@ -280,7 +277,7 @@ export default function Profilesettings() {
           <div className="col-md-3">
             <input
               className="form-control"
-              placeholder="Улица"
+              placeholder={t('settings.street')}
               value={form.legalStreet}
               onChange={(e) => set('legalStreet', e.target.value)}
             />
@@ -288,7 +285,7 @@ export default function Profilesettings() {
           <div className="col-md-1">
             <input
               className="form-control"
-              placeholder="Дом"
+              placeholder={t('settings.house')}
               value={form.legalHouse}
               onChange={(e) => set('legalHouse', e.target.value)}
             />
@@ -296,7 +293,7 @@ export default function Profilesettings() {
           <div className="col-md-2">
             <input
               className="form-control"
-              placeholder="Офис"
+              placeholder={t('settings.office')}
               value={form.legalOffice}
               onChange={(e) => set('legalOffice', e.target.value)}
             />
@@ -304,7 +301,7 @@ export default function Profilesettings() {
           <div className="col-md-2">
             <input
               className="form-control"
-              placeholder="Индекс"
+              placeholder={t('settings.index')}
               value={form.legalIndex}
               onChange={(e) => set('legalIndex', e.target.value)}
             />
@@ -314,7 +311,7 @@ export default function Profilesettings() {
               <span className="input-group-text">+7</span>
               <input
                 className="form-control"
-                placeholder="Телефон организации"
+                placeholder={t('settings.orgPhone')}
                 value={form.orgPhone}
                 onChange={(e) => set('orgPhone', e.target.value.replace(/\D/g, '').slice(0, 10))}
               />
@@ -322,12 +319,12 @@ export default function Profilesettings() {
           </div>
         </div>
 
-        <h6 className="fw-semibold mb-2">Фактический адрес</h6>
+        <h6 className="fw-semibold mb-2">{t('settings.factAddress')}</h6>
         <div className="row g-3">
           <div className="col-md-4">
             <input
               className="form-control"
-              placeholder="Фактический адрес"
+              placeholder={t('settings.factAddress')}
               value={form.factAddress}
               onChange={(e) => set('factAddress', e.target.value)}
             />
@@ -335,7 +332,7 @@ export default function Profilesettings() {
           <div className="col-md-3">
             <input
               className="form-control"
-              placeholder="Улица"
+              placeholder={t('settings.street')}
               value={form.factStreet}
               onChange={(e) => set('factStreet', e.target.value)}
             />
@@ -343,7 +340,7 @@ export default function Profilesettings() {
           <div className="col-md-1">
             <input
               className="form-control"
-              placeholder="Дом"
+              placeholder={t('settings.house')}
               value={form.factHouse}
               onChange={(e) => set('factHouse', e.target.value)}
             />
@@ -351,7 +348,7 @@ export default function Profilesettings() {
           <div className="col-md-2">
             <input
               className="form-control"
-              placeholder="Офис"
+              placeholder={t('settings.office')}
               value={form.factOffice}
               onChange={(e) => set('factOffice', e.target.value)}
             />
@@ -359,7 +356,7 @@ export default function Profilesettings() {
           <div className="col-md-2">
             <input
               className="form-control"
-              placeholder="Индекс"
+              placeholder={t('settings.index')}
               value={form.factIndex}
               onChange={(e) => set('factIndex', e.target.value)}
             />
@@ -368,13 +365,9 @@ export default function Profilesettings() {
       </div>
 
       <div className="d-flex flex-wrap gap-2 align-items-center mb-4">
-        <button type="submit" className="btn btn-teal px-4">
-          Сохранить изменения
-        </button>
-        {saved && <span className="text-success small">Сохранено</span>}
-        <button type="button" className="btn btn-outline-danger ms-auto" disabled>
-          Удалить аккаунт
-        </button>
+        <button type="submit" className="btn btn-teal px-4">{t('settings.saveChanges')}</button>
+        {saved && <span className="text-success small">{t('settings.saved')}</span>}
+        <button type="button" className="btn btn-outline-danger ms-auto" disabled>{t('settings.deleteAccount')}</button>
       </div>
     </form>
   );

@@ -254,12 +254,12 @@ export default function BookingPage() {
                 <h5 className="fw-bold">{t('booking.fastRefundTitle')}</h5>
                 <p className="text-muted small mb-0">
                   {t('booking.fastRefundText')}
-                  Без этой услуги срок возврата может составлять до 10 дней.
+                  {t('booking.fastRefundExtra')}
                 </p>
               </div>
               <div className="text-end">
                 <div className="fw-bold">{money(Math.round(ticketsTotal * FAST_REFUND_RATE))}</div>
-                <div className="small text-muted mb-2">для всех пассажиров</div>
+                <div className="small text-muted mb-2">{t('booking.forAll')}</div>
                 <button type="button" className={`btn btn-sm ${fastRefund ? 'btn-teal' : 'btn-outline-secondary'}`}
                         onClick={() => setFastRefund(v => !v)}>
                   {fastRefund ? <>{t('booking.added')} <i className="bi bi-x-lg ms-1"></i></> : <>{t('booking.add')} <i className="bi bi-plus-lg ms-1"></i></>}
@@ -273,12 +273,12 @@ export default function BookingPage() {
               <div style={{ maxWidth: '520px' }}>
                 <h5 className="fw-bold">{t('booking.guaranteeTitle')}</h5>
                 <p className="text-muted small mb-0">
-                  Вернём 100% стоимости билета при оформлении возврата, причина значения не имеет.
+                  {t('booking.guaranteeExtra')}
                 </p>
               </div>
               <div className="text-end">
                 <div className="fw-bold">{money(Math.round(ticketsTotal * GUARANTEE_RATE))}</div>
-                <div className="small text-muted mb-2">для всех пассажиров</div>
+                <div className="small text-muted mb-2">{t('booking.forAll')}</div>
                 <button type="button" className={`btn btn-sm ${refundGuarantee ? 'btn-teal' : 'btn-outline-secondary'}`}
                         onClick={() => setRefundGuarantee(v => !v)}>
                   {refundGuarantee ? <>{t('booking.added')} <i className="bi bi-x-lg ms-1"></i></> : <>{t('booking.add')} <i className="bi bi-plus-lg ms-1"></i></>}
@@ -291,7 +291,7 @@ export default function BookingPage() {
             <input className="form-check-input" type="checkbox" id="rememberPassengers"
                    checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             <label className="form-check-label small" htmlFor="rememberPassengers">
-              Сохранить данные пассажиров для следующих покупок (только в этом браузере)
+              {t('booking.rememberFull')}
             </label>
           </div>
 

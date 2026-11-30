@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useI18n } from '../i18n/context';
 
 const cardStyle = {
   backgroundColor: 'var(--card-bg)',
@@ -8,15 +9,16 @@ const cardStyle = {
 };
 
 export default function InsurancePage() {
+  const { t } = useI18n();
   return (
     <div className="card border rounded-4 p-5 text-center" style={cardStyle}>
       <div style={{ fontSize: '3rem' }}>🛡️</div>
-      <h5 className="fw-bold mt-3 mb-2">Заказы отсутствуют</h5>
+      <h5 className="fw-bold mt-3 mb-2">{t('profile.emptyOrders')}</h5>
       <p className="text-muted small mb-4">
-        После бронирования билетов ваш заказ будет отображаться здесь
+        {t('profile.emptyOrdersText')}
       </p>
       <Link to="/" className="btn btn-teal px-4">
-        Перейти к поиску
+        {t('profile.toSearch')}
       </Link>
     </div>
   );

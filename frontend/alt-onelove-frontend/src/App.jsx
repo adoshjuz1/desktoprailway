@@ -59,7 +59,6 @@ function Navigation() {
   }, []);
 
   // Язык меняется сразу, без перезагрузки страницы
-  const handleLangChange = (e) => setLang(e.target.value);
 
   const handleLogout = () => {
     localStorage.removeItem('user');
@@ -141,22 +140,8 @@ function Navigation() {
 
       <nav className="navbar navbar-expand-lg navbar-dark navbar-custom position-relative" style={{ backgroundColor: 'var(--nav-bg, #0F2C59)', fontSize: '13px', padding: '4px 8px', borderBottom: '2px solid var(--accent-teal, #00B4D8)', zIndex: 1090 }}>
         <div className="container-fluid px-2">
-          {/* Слева: Выбор языка + Иконка собачки (Профиль) + ALT ONE LOVE */}
+          {/* Слева: Профиль + ALT ONE LOVE */}
           <div className="d-flex align-items-center gap-2">
-            <div className="d-flex align-items-center">
-              <i className="bi bi-globe text-white-50 me-1" style={{ fontSize: '12px' }}></i>
-              <select 
-                className="lang-select" 
-                style={{ background: 'transparent', color: 'white', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '4px', padding: '1px 4px', fontSize: '12px' }}
-                value={lang} 
-                onChange={handleLangChange}
-              >
-                <option value="ru" className="text-dark">RUS</option>
-                <option value="kz" className="text-dark">KAZ</option>
-                <option value="en" className="text-dark">ENG</option>
-              </select>
-            </div>
-
             {/* Профиль по клику */}
             {currentUser ? (
               <div className="position-relative" ref={profileRef}>
