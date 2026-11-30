@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import Steps from '../components/Steps';
 import { trainsApi } from '../api';
+import { useI18n } from '../i18n/context';
+import { monthName, weekdaysShort, weekdayShort, dayAndDate, dayShortMonth, formatDuration } from '../i18n/format';
 
 export default function SearchResultsPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { t, tc, locale } = useI18n();
   const scrollRef = useRef(null);
 
   const fromParam = searchParams.get('from') || 'Алматы';
@@ -35,17 +38,12 @@ export default function SearchResultsPage() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const monthNames = [
-    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-  ];
-
   const firstMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
   const secondMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 
   const calculateArrivalDate = (depDateStr, durationText, depTimeStr = '22:30') => {
     try {
-      if (!depDateStr) return 'вс 18.10';
+      if (!depDateStr) return '';
       
       let year = today.getFullYear(), month = 10, day = 16;
       if (typeof depDateStr === 'string' && depDateStr.includes('-')) {
@@ -78,28 +76,19 @@ export default function SearchResultsPage() {
       const durationMs = (totalHours * 60 + totalMins) * 60 * 1000;
       const arrDate = new Date(depDate.getTime() + durationMs);
 
-      const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-      const dayName = days[arrDate.getDay()];
-      const dayNum = String(arrDate.getDate()).padStart(2, '0');
-      const monthNum = String(arrDate.getMonth() + 1).padStart(2, '0');
-      
-      return `${dayName} ${dayNum}.${monthNum}`;
+      return dayAndDate(locale, arrDate);
     } catch (e) {
       return depDateStr;
     }
   };
 
-  const formatRussianDepDate = (dateStr) => {
+  const formatDepDate = (dateStr) => {
     try {
       if (!dateStr) return '';
       const parts = dateStr.split('-');
       if (parts.length !== 3) return dateStr;
       const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-      const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-      const dayName = days[d.getDay()];
-      const dayNum = String(d.getDate()).padStart(2, '0');
-      const monthNum = String(d.getMonth() + 1).padStart(2, '0');
-      return `${dayName} ${dayNum}.${monthNum}`;
+      return dayAndDate(locale, d);
     } catch (e) {
       return dateStr;
     }
@@ -140,8 +129,6 @@ export default function SearchResultsPage() {
   // Генерация ленты дат: убираем прошедшие дни и дни без рейсов
   const generateDateRibbon = () => {
     const ribbon = [];
-    const daysOfWeek = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-    const monthsNames = ['янв.', 'фев.', 'мар.', 'апр.', 'май', 'июн.', 'июл.', 'авг.', 'сен.', 'окт.', 'ноя.', 'дек.'];
 
     // Пробегаем по ближайшим 45 дням от сегодняшнего дня
     for (let i = 0; i < 45; i++) {
@@ -158,8 +145,8 @@ export default function SearchResultsPage() {
       // Оставляем ТОЛЬКО те дни, на которые есть рейсы/цены в базе данных
       if (price) {
         ribbon.push({
-          day: daysOfWeek[d.getDay()],
-          date: `${d.getDate()} ${monthsNames[d.getMonth()]}`,
+          day: weekdayShort(locale, d),
+          date: dayShortMonth(locale, d),
           fullDate: fullDate,
           price: price
         });
@@ -282,7 +269,7 @@ export default function SearchResultsPage() {
         <form onSubmit={handleSearchSubmit} className="row g-3 align-items-end">
           <div className="col-md-3">
             <label className="form-label small fw-semibold">
-              <i className="bi bi-geo-alt-fill text-danger me-1"></i>Откуда
+              <i className="bi bi-geo-alt-fill text-danger me-1"></i>{t('search.from')}
             </label>
             <input 
               type="text" 
@@ -294,7 +281,7 @@ export default function SearchResultsPage() {
           </div>
           <div className="col-md-3">
             <label className="form-label small fw-semibold">
-              <i className="bi bi-geo-alt me-1" style={{ color: 'var(--accent-teal)' }}></i>Куда
+              <i className="bi bi-geo-alt me-1" style={{ color: 'var(--accent-teal)' }}></i>{t('search.to')}
             </label>
             <input 
               type="text" 
@@ -307,13 +294,13 @@ export default function SearchResultsPage() {
           
           <div className="col-md-2 position-relative">
             <label className="form-label small fw-semibold">
-              <i className="bi bi-calendar-event me-1"></i>Туда
+              <i className="bi bi-calendar-event me-1"></i>{t('search.there')}
             </label>
             <input 
               type="text" 
               className="form-control cursor-pointer" 
               value={dateInput} 
-              placeholder="Туда"
+              placeholder={t('search.there')}
               readOnly 
               onClick={() => setActiveCalendarTab(activeCalendarTab === 'there' ? null : 'there')} 
               style={{ backgroundColor: 'var(--bs-body-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--border-color)' }}
@@ -322,14 +309,14 @@ export default function SearchResultsPage() {
 
           <div className="col-md-2 position-relative">
             <label className="form-label small fw-semibold">
-              <i className="bi bi-calendar-check me-1"></i>Обратно
+              <i className="bi bi-calendar-check me-1"></i>{t('search.back')}
             </label>
             <div className="position-relative">
               <input 
                 type="text" 
                 className="form-control cursor-pointer pe-4" 
                 value={returnDateInput} 
-                placeholder="В одну сторону"
+                placeholder={t('search.oneWay')}
                 readOnly 
                 onClick={() => setActiveCalendarTab(activeCalendarTab === 'back' ? null : 'back')} 
                 style={{ backgroundColor: 'var(--bs-body-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--border-color)' }}
@@ -339,7 +326,7 @@ export default function SearchResultsPage() {
                   onClick={clearReturnDate}
                   className="position-absolute top-50 end-0 translate-middle-y me-2 text-muted cursor-pointer"
                   style={{ fontSize: '14px', zIndex: 5 }}
-                  title="Сбросить дату обратно"
+                  title={t('search.resetReturn')}
                 >
                   ✕
                 </span>
@@ -349,7 +336,7 @@ export default function SearchResultsPage() {
 
           <div className="col-md-2">
             <button type="submit" className="btn btn-teal w-100 fw-bold py-2">
-              <i className="bi bi-search me-1"></i> Найти
+              <i className="bi bi-search me-1"></i> {t('search.submit')}
             </button>
           </div>
         </form>
@@ -362,27 +349,27 @@ export default function SearchResultsPage() {
           >
             <div className="d-flex justify-content-between align-items-center mb-3">
               <span className="fw-bold fs-6">
-                {activeCalendarTab === 'there' ? 'Выберите дату туда' : 'Выберите дату обратно'}
+                {activeCalendarTab === 'there' ? t('search.pickThere') : t('search.pickBack')}
               </span>
               <button 
                 type="button" 
                 className="btn btn-sm btn-teal fw-bold px-3 py-1 rounded-pill" 
                 onClick={handleOneWayClick}
               >
-                В одну сторону
+                {t('search.oneWay')}
               </button>
             </div>
 
-            <div className="text-muted small mb-2">Минимальная цена за билет:</div>
+            <div className="text-muted small mb-2">{t('search.minPrice')}</div>
             
             <div className="row g-3">
               {/* Текущий месяц */}
               <div className="col-6">
                 <div className="fw-bold small mb-2 text-center">
-                  {monthNames[firstMonthDate.getMonth()]} {firstMonthDate.getFullYear()}
+                  {monthName(locale, firstMonthDate.getMonth())} {firstMonthDate.getFullYear()}
                 </div>
                 <div className="d-grid gap-1" style={{ gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center' }}>
-                  {['пн','вт','ср','чт','пт','сб','вс'].map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
+                  {weekdaysShort(locale).map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
                   {renderMonthCalendar(firstMonthDate.getFullYear(), firstMonthDate.getMonth())}
                 </div>
               </div>
@@ -390,10 +377,10 @@ export default function SearchResultsPage() {
               {/* Следующий месяц */}
               <div className="col-6">
                 <div className="fw-bold small mb-2 text-center">
-                  {monthNames[secondMonthDate.getMonth()]} {secondMonthDate.getFullYear()}
+                  {monthName(locale, secondMonthDate.getMonth())} {secondMonthDate.getFullYear()}
                 </div>
                 <div className="d-grid gap-1" style={{ gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center' }}>
-                  {['пн','вт','ср','чт','пт','сб','вс'].map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
+                  {weekdaysShort(locale).map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
                   {renderMonthCalendar(secondMonthDate.getFullYear(), secondMonthDate.getMonth())}
                 </div>
               </div>
@@ -408,26 +395,26 @@ export default function SearchResultsPage() {
         <div className="col-lg-3">
           <div className="card p-3 shadow-sm border" style={{ backgroundColor: 'var(--card-bg)', color: 'var(--text-color)' }}>
             <span className="fw-bold mb-3 d-block">
-              <i className="bi bi-funnel-fill me-1" style={{ color: 'var(--accent-teal)' }}></i>Фильтры
+              <i className="bi bi-funnel-fill me-1" style={{ color: 'var(--accent-teal)' }}></i>{t('results.filters')}
             </span>
 
             <div className="mb-3">
-              <label className="form-label small fw-semibold">Тип вагона</label>
+              <label className="form-label small fw-semibold">{t('results.carriageType')}</label>
               <div className="form-check">
                 <input className="form-check-input" type="checkbox" checked={filterPlatzkart} onChange={(e) => setFilterPlatzkart(e.target.checked)} id="p1" />
-                <label className="form-check-label small" htmlFor="p1">Плацкарт</label>
+                <label className="form-check-label small" htmlFor="p1">{t('carriage.platskart')}</label>
               </div>
               <div className="form-check">
                 <input className="form-check-input" type="checkbox" checked={filterCoupe} onChange={(e) => setFilterCoupe(e.target.checked)} id="p2" />
-                <label className="form-check-label small" htmlFor="p2">Купе</label>
+                <label className="form-check-label small" htmlFor="p2">{t('carriage.coupe')}</label>
               </div>
             </div>
 
             <div className="mb-3">
-              <label className="form-label small fw-semibold">Цена (₸)</label>
+              <label className="form-label small fw-semibold">{t('results.price')}</label>
               <div className="input-group input-group-sm">
-                <input type="number" className="form-control" placeholder="От" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
-                <input type="number" className="form-control" placeholder="До" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+                <input type="number" className="form-control" placeholder={t('results.priceFrom')} value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
+                <input type="number" className="form-control" placeholder={t('results.priceTo')} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
               </div>
             </div>
           </div>
@@ -451,7 +438,7 @@ export default function SearchResultsPage() {
               style={{ scrollbarWidth: 'none' }}
             >
               {dateRibbon.length === 0 ? (
-                <div className="text-muted small py-2">Нет доступных рейсов на ближайшие дни</div>
+                <div className="text-muted small py-2">{t('results.noDates')}</div>
               ) : (
                 dateRibbon.map((item, idx) => {
                   const isActive = dateInput === item.fullDate;
@@ -473,7 +460,7 @@ export default function SearchResultsPage() {
                       }}
                     >
                       <div className="small fw-semibold">{item.day} {item.date}</div>
-                      <div className="fw-bold" style={{ fontSize: '13px' }}>от {item.price.toLocaleString()} ₸</div>
+                      <div className="fw-bold" style={{ fontSize: '13px' }}>{t('results.fromPrice', { price: item.price.toLocaleString(locale) })}</div>
                     </div>
                   );
                 })
@@ -492,20 +479,20 @@ export default function SearchResultsPage() {
 
           {/* Список поездов */}
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h4 className="fw-bold mb-0">Поездов по маршруту: {filteredTrains.length}</h4>
+            <h4 className="fw-bold mb-0">{t('results.trainsCount', { count: filteredTrains.length })}</h4>
           </div>
 
           {loading ? (
             <div className="text-center py-5"><div className="spinner-border" style={{ color: 'var(--accent-teal)' }}></div></div>
           ) : filteredTrains.length === 0 ? (
-            <div className="alert alert-warning text-center py-4 rounded-3 border">Поездов на эту дату не найдено.</div>
+            <div className="alert alert-warning text-center py-4 rounded-3 border">{t('results.noTrains')}</div>
           ) : (
             <div className="d-flex flex-column gap-3">
               {filteredTrains.map((train, idx) => {
                 const coupePrice = train.coupe_price || 20000;
                 const platskartPrice = train.platskart_price || 10000;
 
-                const computedDepDate = formatRussianDepDate(dateInput);
+                const computedDepDate = formatDepDate(dateInput);
                 const computedArrDate = calculateArrivalDate(dateInput, train.duration_text, train.departure_time);
 
                 return (
@@ -514,20 +501,20 @@ export default function SearchResultsPage() {
                       <div className="col-md-5">
                         <div className="d-flex align-items-center gap-2 mb-2">
                           <span className="badge bg-secondary">{train.number}</span>
-                          <span className="fw-bold">{train.name}</span>
+                          <span className="fw-bold">{train.name.split(' — ').map(tc).join(' — ')}</span>
                         </div>
                         <div className="d-flex justify-content-between align-items-center">
                           <div>
                             <div className="fw-bold fs-5">{train.departure_time}</div>
-                            <small className="text-muted">{fromParam} ({computedDepDate})</small>
+                            <small className="text-muted">{tc(fromParam)} ({computedDepDate})</small>
                           </div>
                           <div className="text-center px-2 flex-grow-1">
-                            <small className="text-muted">{train.duration_text}</small>
+                            <small className="text-muted">{formatDuration(train.duration_text, t('time.hours'), t('time.minutes'))}</small>
                             <div style={{ height: '2px', backgroundColor: 'var(--accent-teal)', margin: '4px 0' }}></div>
                           </div>
                           <div>
                             <div className="fw-bold fs-5">{train.arrival_time}</div>
-                            <small className="text-muted">{toParam} ({computedArrDate})</small>
+                            <small className="text-muted">{tc(toParam)} ({computedArrDate})</small>
                           </div>
                         </div>
                       </div>
@@ -541,8 +528,8 @@ export default function SearchResultsPage() {
                                 onClick={() => goToSeatSelection(train, 'coupe')}
                                 style={{ backgroundColor: 'var(--card-inset)', borderColor: 'var(--border-color)', minHeight: '62px' }}
                               >
-                                <div className="fw-bold small">Купе</div>
-                                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)', fontSize: '13px' }}>от {coupePrice.toLocaleString()} ₸</div>
+                                <div className="fw-bold small">{t('carriage.coupe')}</div>
+                                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)', fontSize: '13px' }}>{t('results.fromPrice', { price: coupePrice.toLocaleString(locale) })}</div>
                               </div>
                             </div>
                           )}
@@ -554,8 +541,8 @@ export default function SearchResultsPage() {
                                 onClick={() => goToSeatSelection(train, 'platskart')}
                                 style={{ backgroundColor: 'var(--card-inset)', borderColor: 'var(--border-color)', minHeight: '62px' }}
                               >
-                                <div className="fw-bold small">Плацкарт</div>
-                                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)', fontSize: '13px' }}>от {platskartPrice.toLocaleString()} ₸</div>
+                                <div className="fw-bold small">{t('carriage.platskart')}</div>
+                                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)', fontSize: '13px' }}>{t('results.fromPrice', { price: platskartPrice.toLocaleString(locale) })}</div>
                               </div>
                             </div>
                           )}

@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { trainsApi } from '../api';
 import { useToast } from '../toast';
+import { useI18n } from '../i18n/context';
+import { monthName, weekdaysShort } from '../i18n/format';
 
 export default function HomePage() {
   const toast = useToast();
+  const { t, tc, locale } = useI18n();
   const navigate = useNavigate();
   
   const [depStation, setDepStation] = useState('Алматы');
@@ -39,7 +42,7 @@ export default function HomePage() {
   const handleSearch = (e) => {
     e.preventDefault();
     if (!depStation.trim() || !arrStation.trim()) {
-      toast.error('Пожалуйста, укажите станции отправления и назначения');
+      toast.error(t('search.fillStations'));
       return;
     }
     const todayStr = new Date().toISOString().split('T')[0];
@@ -73,11 +76,6 @@ export default function HomePage() {
   // Расчет дат месяцев относительно текущего дня
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-
-  const monthNames = [
-    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-  ];
 
   const firstMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
   const secondMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
@@ -130,7 +128,7 @@ export default function HomePage() {
     <div>
       <div className="hero-section text-center">
         <div className="container">
-          <h2 className="fw-bold mb-0">Поиск ЖД-билетов по Казахстану</h2>
+          <h2 className="fw-bold mb-0">{t('home.title')}</h2>
         </div>
       </div>
 
@@ -139,12 +137,12 @@ export default function HomePage() {
           <form onSubmit={handleSearch} className="row g-3 align-items-end">
             <div className="col-md-3">
               <label className="form-label small fw-semibold">
-                <i className="bi bi-geo-alt-fill text-danger me-1"></i>Откуда
+                <i className="bi bi-geo-alt-fill text-danger me-1"></i>{t('search.from')}
               </label>
               <input 
                 type="text" 
                 className="form-control" 
-                placeholder="Например: Астана" 
+                placeholder={t('search.fromPlaceholder')} 
                 value={depStation} 
                 onChange={(e) => setDepStation(e.target.value)} 
                 required 
@@ -152,12 +150,12 @@ export default function HomePage() {
             </div>
             <div className="col-md-3">
               <label className="form-label small fw-semibold">
-                <i className="bi bi-geo-alt me-1" style={{ color: 'var(--accent-teal)' }}></i>Куда
+                <i className="bi bi-geo-alt me-1" style={{ color: 'var(--accent-teal)' }}></i>{t('search.to')}
               </label>
               <input 
                 type="text" 
                 className="form-control" 
-                placeholder="Например: Алматы" 
+                placeholder={t('search.toPlaceholder')} 
                 value={arrStation} 
                 onChange={(e) => setArrStation(e.target.value)} 
                 required 
@@ -166,13 +164,13 @@ export default function HomePage() {
 
             <div className="col-md-2 position-relative">
               <label className="form-label small fw-semibold">
-                <i className="bi bi-calendar-event me-1"></i>Туда
+                <i className="bi bi-calendar-event me-1"></i>{t('search.there')}
               </label>
               <input 
                 type="text" 
                 className="form-control cursor-pointer" 
                 value={searchDate} 
-                placeholder="Туда"
+                placeholder={t('search.there')}
                 readOnly 
                 onClick={() => setActiveCalendarTab(activeCalendarTab === 'there' ? null : 'there')} 
                 style={{ backgroundColor: 'var(--bs-body-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--border-color, #444)' }}
@@ -181,14 +179,14 @@ export default function HomePage() {
 
             <div className="col-md-2 position-relative">
               <label className="form-label small fw-semibold">
-                <i className="bi bi-calendar-check me-1"></i>Обратно
+                <i className="bi bi-calendar-check me-1"></i>{t('search.back')}
               </label>
               <div className="position-relative">
                 <input 
                   type="text" 
                   className="form-control cursor-pointer pe-4" 
                   value={returnDate} 
-                  placeholder="В одну сторону"
+                  placeholder={t('search.oneWay')}
                   readOnly 
                   onClick={() => setActiveCalendarTab(activeCalendarTab === 'back' ? null : 'back')} 
                   style={{ backgroundColor: 'var(--bs-body-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--border-color, #444)' }}
@@ -198,7 +196,7 @@ export default function HomePage() {
                     onClick={clearReturnDate}
                     className="position-absolute top-50 end-0 translate-middle-y me-2 text-muted cursor-pointer"
                     style={{ fontSize: '14px', zIndex: 5 }}
-                    title="Сбросить дату обратно"
+                    title={t('search.resetReturn')}
                   >
                     ✕
                   </span>
@@ -208,7 +206,7 @@ export default function HomePage() {
 
             <div className="col-md-2">
               <button type="submit" className="btn btn-teal w-100 fw-bold">
-                <i className="bi bi-search me-1"></i> Найти
+                <i className="bi bi-search me-1"></i> {t('search.submit')}
               </button>
             </div>
           </form>
@@ -220,27 +218,27 @@ export default function HomePage() {
             >
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <span className="fw-bold fs-6">
-                  {activeCalendarTab === 'there' ? 'Выберите дату туда' : 'Выберите дату обратно'}
+                  {activeCalendarTab === 'there' ? t('search.pickThere') : t('search.pickBack')}
                 </span>
                 <button 
                   type="button" 
                   className="btn btn-sm btn-teal fw-bold px-3 py-1 rounded-pill" 
                   onClick={handleOneWayClick}
                 >
-                  В одну сторону
+                  {t('search.oneWay')}
                 </button>
               </div>
 
-              <div className="text-muted small mb-2">Минимальная цена за билет:</div>
+              <div className="text-muted small mb-2">{t('search.minPrice')}</div>
               
               <div className="row g-3">
                 {/* Динамический текущий месяц */}
                 <div className="col-6">
                   <div className="fw-bold small mb-2 text-center">
-                    {monthNames[firstMonthDate.getMonth()]} {firstMonthDate.getFullYear()}
+                    {monthName(locale, firstMonthDate.getMonth())} {firstMonthDate.getFullYear()}
                   </div>
                   <div className="d-grid gap-1" style={{ gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center' }}>
-                    {['пн','вт','ср','чт','пт','сб','вс'].map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
+                    {weekdaysShort(locale).map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
                     {renderMonthCalendar(firstMonthDate.getFullYear(), firstMonthDate.getMonth())}
                   </div>
                 </div>
@@ -248,10 +246,10 @@ export default function HomePage() {
                 {/* Динамический следующий месяц */}
                 <div className="col-6">
                   <div className="fw-bold small mb-2 text-center">
-                    {monthNames[secondMonthDate.getMonth()]} {secondMonthDate.getFullYear()}
+                    {monthName(locale, secondMonthDate.getMonth())} {secondMonthDate.getFullYear()}
                   </div>
                   <div className="d-grid gap-1" style={{ gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center' }}>
-                    {['пн','вт','ср','чт','пт','сб','вс'].map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
+                    {weekdaysShort(locale).map(d => <span key={d} className="small text-muted fw-bold">{d}</span>)}
                     {renderMonthCalendar(secondMonthDate.getFullYear(), secondMonthDate.getMonth())}
                   </div>
                 </div>
@@ -264,13 +262,13 @@ export default function HomePage() {
       <div className="container my-5">
         <div className="ad-banner d-flex align-items-center justify-content-between flex-wrap gap-4">
           <div style={{ maxWidth: '650px' }}>
-            <span className="badge bg-light text-dark fw-bold mb-2" style={{ fontSize: '12px' }}>Специальное предложение от ALT</span>
-            <h2 className="fw-bold mb-2">Скидка до 20% на билеты «Тальго»</h2>
-            <p className="mb-0 opacity-90 fs-6">Путешествуйте по Казахстану с максимальным комфортом. Бронируйте ж/д билеты за 45 дней до поездки и получайте гарантированную скидку на премиум-места и купе.</p>
+            <span className="badge bg-light text-dark fw-bold mb-2" style={{ fontSize: '12px' }}>{t('home.promoBadge')}</span>
+            <h2 className="fw-bold mb-2">{t('home.promoTitle')}</h2>
+            <p className="mb-0 opacity-90 fs-6">{t('home.promoText')}</p>
           </div>
           <div>
-            <button className="btn btn-light fw-bold px-4 py-3 shadow" style={{ color: '#0F2C59', fontSize: '16px' }} onClick={() => toast.info('Подробности акции появятся позже')}>
-              Узнать подробнее <i className="bi bi-arrow-right ms-1"></i>
+            <button className="btn btn-light fw-bold px-4 py-3 shadow" style={{ color: '#0F2C59', fontSize: '16px' }} onClick={() => toast.info(t('home.promoToast'))}>
+              {t('home.promoButton')} <i className="bi bi-arrow-right ms-1"></i>
             </button>
           </div>
         </div>
@@ -280,9 +278,9 @@ export default function HomePage() {
         <div className="d-flex justify-content-between align-items-center mb-3">
           <div>
             <h4 className="fw-bold mb-0">
-              <i className="bi bi-compass-fill me-2" style={{ color: 'var(--accent-teal)' }}></i>Популярные направления по Казахстану
+              <i className="bi bi-compass-fill me-2" style={{ color: 'var(--accent-teal)' }}></i>{t('home.popularTitle')}
             </h4>
-            <p className="text-muted small mb-0">Самые частые ЖД маршруты КТЖ</p>
+            <p className="text-muted small mb-0">{t('home.popularSubtitle')}</p>
           </div>
         </div>
 
@@ -303,11 +301,11 @@ export default function HomePage() {
               <div className="card route-card p-3 shadow-sm" onClick={() => selectRoute(route.from, route.to)}>
                 <div className="d-flex justify-content-between align-items-center">
                   <div>
-                    <div className="fw-bold fs-6">{route.from} ➔ {route.to}</div>
-                    <small className="text-muted"><i className="bi bi-train-lightrail me-1"></i>КТЖ Поезд</small>
+                    <div className="fw-bold fs-6">{tc(route.from)} ➔ {tc(route.to)}</div>
+                    <small className="text-muted"><i className="bi bi-train-lightrail me-1"></i>{t('home.ktzTrain')}</small>
                   </div>
                   <div className="text-end">
-                    <span className="text-muted small d-block">от</span>
+                    <span className="text-muted small d-block">{t('home.priceFrom')}</span>
                     <span className="fw-bold fs-6" style={{ color: 'var(--accent-teal)' }}>{route.price}</span>
                   </div>
                 </div>
@@ -319,16 +317,16 @@ export default function HomePage() {
 
       <div className="container my-5">
         <div className="info-section">
-          <h3 className="fw-bold mb-4 text-center">Сервис онлайн бронирования билетов</h3>
+          <h3 className="fw-bold mb-4 text-center">{t('home.serviceTitle')}</h3>
           
           <div className="row g-4">
             <div className="col-md-4">
               <div className="text-center mb-3">
                 <i className="bi bi-shield-check info-icon"></i>
               </div>
-              <h6 className="fw-bold text-center mb-2">Честные цены на КТЖ билеты</h6>
+              <h6 className="fw-bold text-center mb-2">{t('home.honestTitle')}</h6>
               <p className="text-muted small leading-relaxed mb-0">
-                Купить билеты на поезд без очереди и даже не выходя из дома? Легко! На нашем сервисе можно купить билет онлайн без скрытых комиссий и сборов. Вы выбираете направление, класс вагона и места. Наша поисковая система предлагает варианты и наличие билетов на поезд, выгодные по цене и удобные по сообщению.
+                {t('home.honestText')}
               </p>
             </div>
 
@@ -336,9 +334,9 @@ export default function HomePage() {
               <div className="text-center mb-3">
                 <i className="bi bi-headset info-icon"></i>
               </div>
-              <h6 className="fw-bold text-center mb-2">Поддержка клиентов на каждом этапе</h6>
+              <h6 className="fw-bold text-center mb-2">{t('home.supportTitle')}</h6>
               <p className="text-muted small leading-relaxed mb-0">
-                Специалисты нашей Службы заботы о клиентах готовы ответить на любые вопросы, связанные с поиском, бронированием и заказом билетов на поезд онлайн. Операторы говорят на русском, казахском и английском языках. Мы предоставим подробную информацию о том, как найти билеты по выгодной цене.
+                {t('home.supportText')}
               </p>
             </div>
 
@@ -346,9 +344,9 @@ export default function HomePage() {
               <div className="text-center mb-3">
                 <i className="bi bi-arrow-counterclockwise info-icon"></i>
               </div>
-              <h6 className="fw-bold text-center mb-2">Возврат ж/д билета онлайн</h6>
+              <h6 className="fw-bold text-center mb-2">{t('home.refundTitle')}</h6>
               <p className="text-muted small leading-relaxed mb-0">
-                Если ваши планы изменились и поездку пришлось отменить – не нужно стоять в очереди, чтобы вернуть билет. Экономить время и деньги с нами – просто: возврат железнодорожных билетов онлайн занимает считанные минуты. Достаточно войти в личный кабинет и создать запрос.
+                {t('home.refundText')}
               </p>
             </div>
           </div>
