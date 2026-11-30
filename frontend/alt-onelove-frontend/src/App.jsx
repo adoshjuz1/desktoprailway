@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { ThemeProvider, useTheme } from './ThemeContext';
 import { ToastProvider } from './ToastContext';
+import { LanguageProvider } from './i18n/LanguageProvider';
+import { useI18n } from './i18n/context';
 import { useToast, flashToast } from './toast';
 import HomePage from './pages/HomePage';
 import SearchResultsPage from './pages/SearchResultsPage';
@@ -21,7 +23,7 @@ import Profilesettings from './pages/Profilesettings';
 import { newsApi, NEWS_API_URL, apiErrorMessage } from './api';
 
 function Navigation() {
-  const [lang, setLang] = useState(localStorage.getItem('selected_lang') || 'ru');
+  const { lang, setLang, t, langKey } = useI18n();
   const [currentUser, setCurrentUser] = useState(null);
   const [categories, setCategories] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -56,12 +58,8 @@ function Navigation() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleLangChange = (e) => {
-    const newLang = e.target.value;
-    setLang(newLang);
-    localStorage.setItem('selected_lang', newLang);
-    window.location.reload();
-  };
+  // Язык меняется сразу, без перезагрузки страницы
+  const handleLangChange = (e) => setLang(e.target.value);
 
   const handleLogout = () => {
     localStorage.removeItem('user');
@@ -69,8 +67,6 @@ function Navigation() {
     setProfileOpen(false);
     window.location.reload();
   };
-
-  const langKey = lang === 'kz' ? 'kaz' : (lang === 'en' ? 'eng' : 'rus');
 
   // Динамический цвет фона для выпадающих меню: в светлом режиме #0F2C59, в тёмном — темный цвет карточки
   const dropdownBgColor = isDarkMode ? 'var(--card-bg, #1a1d26)' : '#0F2C59';
@@ -177,7 +173,7 @@ function Navigation() {
                     cursor: 'pointer', 
                     overflow: 'hidden' 
                   }}
-                  title="Личный кабинет"
+                  title={t('nav.profile')}
                 >
                   <span style={{ fontSize: '18px', lineHeight: '1' }}>🐶</span>
                 </button>
@@ -207,15 +203,15 @@ function Navigation() {
                         className="btn btn-link text-danger p-0 text-decoration-none fw-bold flex-shrink-0 ms-2"
                         style={{ fontSize: '12px' }}
                       >
-                        Выйти
+                        {t('nav.logout')}
                       </button>
                     </div>
 
                     {/* Мои заказы */}
                     <div className="mb-2">
-                      <div className="fw-bold small mb-1 text-white-50 px-1">Мои заказы</div>
+                      <div className="fw-bold small mb-1 text-white-50 px-1">{t('nav.myOrders')}</div>
                       <Link to="/my-tickets" className="profile-link" onClick={() => setProfileOpen(false)}>
-                        <i className="bi bi-train-front" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> Ж/Д билеты
+                        <i className="bi bi-train-front" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> {t('nav.railTickets')}
                       </Link>
                     </div>
 
@@ -224,23 +220,23 @@ function Navigation() {
                     {/* Остальные разделы */}
                     <div className="d-flex flex-column gap-1">
                       <Link to="/insurance" className="profile-link" onClick={() => setProfileOpen(false)}>
-                        <i className="bi bi-shield-check" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> Страховки
+                        <i className="bi bi-shield-check" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> {t('nav.insurance')}
                       </Link>
 
                       <Link to="/saved-passengers" className="profile-link" onClick={() => setProfileOpen(false)}>
-                        <i className="bi bi-people" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> Сохранённые пассажиры
+                        <i className="bi bi-people" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> {t('nav.savedPassengers')}
                       </Link>
 
                       <Link to="/loyalty" className="profile-link" onClick={() => setProfileOpen(false)}>
-                        <i className="bi bi-gift" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> Программы лояльности
+                        <i className="bi bi-gift" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> {t('nav.loyalty')}
                       </Link>
 
                       <Link to="/payment-cards" className="profile-link" onClick={() => setProfileOpen(false)}>
-                        <i className="bi bi-credit-card" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> Мои платёжные карты
+                        <i className="bi bi-credit-card" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> {t('nav.paymentCards')}
                       </Link>
 
                       <Link to="/profile-settings" className="profile-link" onClick={() => setProfileOpen(false)}>
-                        <i className="bi bi-gear" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> Настройка профиля
+                        <i className="bi bi-gear" style={{ color: 'var(--accent-teal, #00B4D8)' }}></i> {t('nav.profileSettings')}
                       </Link>
 
                       {currentUser.is_staff && (
@@ -251,7 +247,7 @@ function Navigation() {
                           className="profile-link fw-bold text-warning"
                           onClick={() => setProfileOpen(false)}
                         >
-                          <i className="bi bi-shield-lock-fill"></i> Админка (Создать пост)
+                          <i className="bi bi-shield-lock-fill"></i> {t('nav.admin')}
                         </a>
                       )}
                     </div>
@@ -260,7 +256,7 @@ function Navigation() {
               </div>
             ) : (
               <button className="btn btn-outline-light btn-sm py-0 px-2" style={{ fontSize: '12px' }} data-bs-toggle="modal" data-bs-target="#authModal">
-                <i className="bi bi-person-fill me-1"></i>Войти
+                <i className="bi bi-person-fill me-1"></i>{t('nav.login')}
               </button>
             )}
 
@@ -278,17 +274,17 @@ function Navigation() {
           <div className="collapse navbar-collapse" id="navbarNav">
             <ul className="navbar-nav ms-auto align-items-center gap-3">
               <li className="nav-item">
-                <Link className="nav-link py-0 text-white" to="/"><i className="bi bi-house-door me-1"></i>Главная</Link>
+                <Link className="nav-link py-0 text-white" to="/"><i className="bi bi-house-door me-1"></i>{t('nav.home')}</Link>
               </li>
 
               {/* Выпадающее меню: Новости КТЖ */}
               <li className="nav-item dropdown position-relative">
                 <Link className="nav-link py-0 text-white d-flex align-items-center gap-1" to="/ktz-news">
-                  <i className="bi bi-newspaper me-1"></i>Новости КТЖ <i className="bi bi-chevron-down" style={{ fontSize: '10px' }}></i>
+                  <i className="bi bi-newspaper me-1"></i>{t('nav.ktzNews')} <i className="bi bi-chevron-down" style={{ fontSize: '10px' }}></i>
                 </Link>
                 <div className="dropdown-menu-custom">
                   <div className="dropdown-content">
-                    <Link className="dropdown-item d-block" to="/ktz-news">Все темы КТЖ</Link>
+                    <Link className="dropdown-item d-block" to="/ktz-news">{t('nav.allKtz')}</Link>
                     {categories.length > 0 && <div className="border-bottom border-white-50 my-1 opacity-25"></div>}
                     {categories.map(cat => {
                       const catName = cat[`name_${langKey}`] || cat.name_rus || cat.name;
@@ -305,11 +301,11 @@ function Navigation() {
               {/* Выпадающее меню: Новости Alt University */}
               <li className="nav-item dropdown position-relative">
                 <Link className="nav-link py-0 text-white d-flex align-items-center gap-1" to="/uni-news">
-                  <i className="bi bi-mortarboard-fill me-1"></i>Новости Alt University <i className="bi bi-chevron-down" style={{ fontSize: '10px' }}></i>
+                  <i className="bi bi-mortarboard-fill me-1"></i>{t('nav.uniNews')} <i className="bi bi-chevron-down" style={{ fontSize: '10px' }}></i>
                 </Link>
                 <div className="dropdown-menu-custom">
                   <div className="dropdown-content">
-                    <Link className="dropdown-item d-block" to="/uni-news">Все темы</Link>
+                    <Link className="dropdown-item d-block" to="/uni-news">{t('nav.allTopics')}</Link>
                     {categories.length > 0 && <div className="border-bottom border-white-50 my-1 opacity-25"></div>}
                     {categories.map(cat => {
                       const catName = cat[`name_${langKey}`] || cat.name_rus || cat.name;
@@ -327,7 +323,7 @@ function Navigation() {
                 <button 
                   className="theme-toggle-btn" 
                   onClick={toggleTheme} 
-                  title="Переключить тему"
+                  title={t('nav.toggleTheme')}
                   style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', color: 'white', padding: '3px 8px', borderRadius: '4px', fontSize: '14px', cursor: 'pointer' }}
                 >
                   <i className={`bi ${isDarkMode ? 'bi-sun-fill text-warning' : 'bi-moon-stars-fill'}`}></i>
@@ -344,6 +340,7 @@ function Navigation() {
 // Глобальное модальное окно авторизации
 function GlobalAuthModal() {
   const toast = useToast();
+  const { t, ts } = useI18n();
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [regFullName, setRegFullName] = useState('');
@@ -357,26 +354,26 @@ function GlobalAuthModal() {
 
       localStorage.setItem('user', JSON.stringify(data));
       // страница перезагрузится, поэтому сообщение показываем уже после перезагрузки
-      flashToast('success', 'Вы вошли в аккаунт');
+      flashToast('success', t('auth.loginSuccess'));
       window.location.reload();
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Ошибка входа'));
+      toast.error(ts(apiErrorMessage(err, t('auth.loginError'))));
     }
   };
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     try {
-      const { data } = await newsApi.post('/api/register/', {
+      await newsApi.post('/api/register/', {
         username: regEmail, email: regEmail, password: regPassword, full_name: regFullName
       });
 
-      toast.success(data.message || 'Регистрация прошла успешно!');
+      toast.success(t('auth.registerSuccess'));
       setRegFullName('');
       setRegEmail('');
       setRegPassword('');
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Ошибка регистрации'));
+      toast.error(ts(apiErrorMessage(err, t('auth.registerError'))));
     }
   };
 
@@ -386,17 +383,17 @@ function GlobalAuthModal() {
         <div className="modal-content" style={{ backgroundColor: '#0F2C59', color: '#ffffff', border: '1px solid rgba(255,255,255,0.2)' }}>
           <div className="modal-header border-bottom border-white-50">
             <h5 className="modal-title fw-bold" id="authModalLabel">
-              <i className="bi bi-person-circle me-2" style={{ color: 'var(--accent-teal)' }}></i>Вход в личный кабинет
+              <i className="bi bi-person-circle me-2" style={{ color: 'var(--accent-teal)' }}></i>{t('auth.title')}
             </h5>
             <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div className="modal-body p-4">
             <ul className="nav nav-pills nav-justified mb-3" id="authTab" role="tablist">
               <li className="nav-item" role="presentation">
-                <button className="nav-link active" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-tab-pane" type="button" role="tab">Вход</button>
+                <button className="nav-link active" id="login-tab" data-bs-toggle="tab" data-bs-target="#login-tab-pane" type="button" role="tab">{t('auth.tabLogin')}</button>
               </li>
               <li className="nav-item" role="presentation">
-                <button className="nav-link" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-tab-pane" type="button" role="tab">Регистрация</button>
+                <button className="nav-link" id="register-tab" data-bs-toggle="tab" data-bs-target="#register-tab-pane" type="button" role="tab">{t('auth.tabRegister')}</button>
               </li>
             </ul>
 
@@ -404,7 +401,7 @@ function GlobalAuthModal() {
               <div className="tab-pane fade show active" id="login-tab-pane" role="tabpanel" tabIndex="0">
                 <form onSubmit={handleLoginSubmit}>
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Email или логин</label>
+                    <label className="form-label small fw-semibold">{t('auth.emailOrLogin')}</label>
                     <div className="input-group">
                       <span className="input-group-text"><i className="bi bi-envelope"></i></span>
                       <input 
@@ -418,7 +415,7 @@ function GlobalAuthModal() {
                     </div>
                   </div>
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Пароль</label>
+                    <label className="form-label small fw-semibold">{t('auth.password')}</label>
                     <div className="input-group">
                       <span className="input-group-text"><i className="bi bi-lock"></i></span>
                       <input 
@@ -431,20 +428,20 @@ function GlobalAuthModal() {
                       />
                     </div>
                   </div>
-                  <button type="submit" className="btn btn-teal w-100 fw-bold py-2">Войти</button>
+                  <button type="submit" className="btn btn-teal w-100 fw-bold py-2">{t('auth.submitLogin')}</button>
                 </form>
               </div>
 
               <div className="tab-pane fade" id="register-tab-pane" role="tabpanel" tabIndex="0">
                 <form onSubmit={handleRegisterSubmit}>
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">ФИО</label>
+                    <label className="form-label small fw-semibold">{t('auth.fullName')}</label>
                     <div className="input-group">
                       <span className="input-group-text"><i className="bi bi-person"></i></span>
                       <input 
                         type="text" 
                         className="form-control" 
-                        placeholder="Иванов Иван" 
+                        placeholder={t('auth.fullNamePlaceholder')} 
                         value={regFullName}
                         onChange={(e) => setRegFullName(e.target.value)}
                         required 
@@ -466,20 +463,20 @@ function GlobalAuthModal() {
                     </div>
                   </div>
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Пароль</label>
+                    <label className="form-label small fw-semibold">{t('auth.password')}</label>
                     <div className="input-group">
                       <span className="input-group-text"><i className="bi bi-lock"></i></span>
                       <input 
                         type="password" 
                         className="form-control" 
-                        placeholder="Придумайте пароль" 
+                        placeholder={t('auth.passwordPlaceholder')} 
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                         required 
                       />
                     </div>
                   </div>
-                  <button type="submit" className="btn btn-teal w-100 fw-bold py-2">Зарегистрироваться</button>
+                  <button type="submit" className="btn btn-teal w-100 fw-bold py-2">{t('auth.submitRegister')}</button>
                 </form>
               </div>
             </div>
@@ -490,9 +487,21 @@ function GlobalAuthModal() {
   );
 }
 
+function AppFooter() {
+  const { t } = useI18n();
+  return (
+    <footer className="bg-dark text-white py-3 mt-5">
+      <div className="container text-center">
+        <p className="mb-0 small opacity-75">{t('footer.copyright')}</p>
+      </div>
+    </footer>
+  );
+}
+
 export default function App() {
   return (
     <ThemeProvider>
+      <LanguageProvider>
       <ToastProvider>
       <Router>
         <Navigation />
@@ -520,13 +529,10 @@ export default function App() {
 
         <GlobalAuthModal />
 
-        <footer className="bg-dark text-white py-3 mt-5">
-          <div className="container text-center">
-            <p className="mb-0 small opacity-75">© 2026 Агрегатор ЖД Билетов «ALT ONE LOVE».</p>
-          </div>
-        </footer>
+        <AppFooter />
       </Router>
       </ToastProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }
