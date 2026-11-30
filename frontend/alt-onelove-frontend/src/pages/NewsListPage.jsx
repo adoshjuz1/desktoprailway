@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { newsApi, apiErrorMessage } from '../api';
+import { useI18n } from '../i18n/context';
 
 const PAGE_SIZE = 6;
 
@@ -20,8 +21,6 @@ const SECTIONS = {
   },
 };
 
-const DATE_LOCALES = { ru: 'ru-RU', kz: 'kk-KZ', en: 'en-GB' };
-
 function NewsCardSkeleton() {
   return (
     <div className="col-md-6 col-lg-4">
@@ -40,8 +39,7 @@ export default function NewsListPage({ source }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get('category') || '';
 
-  const lang = localStorage.getItem('selected_lang') || 'ru';
-  const langKey = lang === 'kz' ? 'kaz' : lang === 'en' ? 'eng' : 'rus';
+  const { langKey, locale } = useI18n();
 
   const [categories, setCategories] = useState([]);
   const [searchInput, setSearchInput] = useState('');
@@ -129,7 +127,7 @@ export default function NewsListPage({ source }) {
   };
 
   const formatDate = (iso) =>
-    iso ? new Date(iso).toLocaleDateString(DATE_LOCALES[lang] || 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
   const categoryName = (cat) => cat?.[`name_${langKey}`] || cat?.name_rus || cat?.name || '';
 

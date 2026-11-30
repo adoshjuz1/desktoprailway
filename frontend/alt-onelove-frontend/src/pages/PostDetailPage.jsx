@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { newsApi, apiErrorMessage } from '../api';
+import { useI18n } from '../i18n/context';
 import { useToast } from '../toast';
 
 const SECTIONS = {
@@ -8,14 +9,11 @@ const SECTIONS = {
   alt: { title: 'Новости Alt University', path: '/uni-news' },
 };
 
-const DATE_LOCALES = { ru: 'ru-RU', kz: 'kk-KZ', en: 'en-GB' };
-
 export default function PostDetailPage() {
   const { id } = useParams();
   const toast = useToast();
 
-  const lang = localStorage.getItem('selected_lang') || 'ru';
-  const langKey = lang === 'kz' ? 'kaz' : lang === 'en' ? 'eng' : 'rus';
+  const { langKey, locale } = useI18n();
 
   const [reloadToken, setReloadToken] = useState(0);
   // Загруженная новость вместе с ключом запроса: пока ключ не совпал, идёт загрузка
@@ -91,7 +89,7 @@ export default function PostDetailPage() {
   }, [lightboxOpen, photoCount]);
 
   const formatDate = (iso) =>
-    iso ? new Date(iso).toLocaleDateString(DATE_LOCALES[lang] || 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
   const share = async () => {
     try {
