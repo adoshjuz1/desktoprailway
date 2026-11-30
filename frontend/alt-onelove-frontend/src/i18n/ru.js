@@ -1,0 +1,120 @@
+// Русский словарь: основной язык. Если для другого языка перевода нет, берётся отсюда.
+// Ключи вида 'раздел.название'; в тексте можно использовать {имя} для подстановки значений.
+export default {
+  // Шаги оформления заказа
+  'steps.aria': 'Шаги оформления заказа',
+  'steps.search': 'Результаты поиска',
+  'steps.seats': 'Выбор места',
+  'steps.booking': 'Бронирование',
+  'steps.payment': 'Оплата',
+  'steps.order': 'Ваш заказ',
+
+  // Шапка и меню
+  'nav.home': 'Главная',
+  'nav.ktzNews': 'Новости КТЖ',
+  'nav.uniNews': 'Новости Alt University',
+  'nav.allKtz': 'Все темы КТЖ',
+  'nav.allTopics': 'Все темы',
+  'nav.toggleTheme': 'Переключить тему',
+  'nav.profile': 'Личный кабинет',
+  'nav.logout': 'Выйти',
+  'nav.myOrders': 'Мои заказы',
+  'nav.railTickets': 'Ж/Д билеты',
+  'nav.insurance': 'Страховки',
+  'nav.savedPassengers': 'Сохранённые пассажиры',
+  'nav.loyalty': 'Программы лояльности',
+  'nav.paymentCards': 'Мои платёжные карты',
+  'nav.profileSettings': 'Настройка профиля',
+  'nav.admin': 'Админка (Создать пост)',
+  'nav.login': 'Войти',
+
+  // Вход и регистрация
+  'auth.title': 'Вход в личный кабинет',
+  'auth.tabLogin': 'Вход',
+  'auth.tabRegister': 'Регистрация',
+  'auth.emailOrLogin': 'Email или логин',
+  'auth.password': 'Пароль',
+  'auth.submitLogin': 'Войти',
+  'auth.fullName': 'ФИО',
+  'auth.fullNamePlaceholder': 'Иванов Иван',
+  'auth.passwordPlaceholder': 'Придумайте пароль',
+  'auth.submitRegister': 'Зарегистрироваться',
+  'auth.loginSuccess': 'Вы вошли в аккаунт',
+  'auth.loginError': 'Ошибка входа',
+  'auth.registerSuccess': 'Регистрация прошла успешно! Теперь вы можете войти.',
+  'auth.registerError': 'Ошибка регистрации',
+
+  // Подвал
+  'footer.copyright': '© 2026 Агрегатор ЖД Билетов «ALT ONE LOVE».',
+
+  // Время
+  'time.hours': 'ч',
+  'time.minutes': 'м',
+
+  // Форма поиска (главная и страница результатов)
+  'search.from': 'Откуда',
+  'search.to': 'Куда',
+  'search.fromPlaceholder': 'Например: Астана',
+  'search.toPlaceholder': 'Например: Алматы',
+  'search.there': 'Туда',
+  'search.back': 'Обратно',
+  'search.oneWay': 'В одну сторону',
+  'search.resetReturn': 'Сбросить дату обратно',
+  'search.submit': 'Найти',
+  'search.pickThere': 'Выберите дату туда',
+  'search.pickBack': 'Выберите дату обратно',
+  'search.minPrice': 'Минимальная цена за билет:',
+  'search.fillStations': 'Пожалуйста, укажите станции отправления и назначения',
+
+  // Типы вагонов
+  'carriage.platskart': 'Плацкарт',
+  'carriage.coupe': 'Купе',
+
+  // Результаты поиска
+  'results.filters': 'Фильтры',
+  'results.carriageType': 'Тип вагона',
+  'results.price': 'Цена (₸)',
+  'results.priceFrom': 'От',
+  'results.priceTo': 'До',
+  'results.noDates': 'Нет доступных рейсов на ближайшие дни',
+  'results.fromPrice': 'от {price} ₸',
+  'results.trainsCount': 'Поездов по маршруту: {count}',
+  'results.noTrains': 'Поездов на эту дату не найдено.',
+
+  // Главная страница
+  'home.title': 'Поиск ЖД-билетов по Казахстану',
+  'home.promoBadge': 'Специальное предложение от ALT',
+  'home.promoTitle': 'Скидка до 20% на билеты «Тальго»',
+  'home.promoText': 'Путешествуйте по Казахстану с максимальным комфортом. Бронируйте ж/д билеты за 45 дней до поездки и получайте гарантированную скидку на премиум-места и купе.',
+  'home.promoButton': 'Узнать подробнее',
+  'home.promoToast': 'Подробности акции появятся позже',
+  'home.popularTitle': 'Популярные направления по Казахстану',
+  'home.popularSubtitle': 'Самые частые ЖД маршруты КТЖ',
+  'home.ktzTrain': 'КТЖ Поезд',
+  'home.priceFrom': 'от',
+  'home.serviceTitle': 'Сервис онлайн бронирования билетов',
+  'home.honestTitle': 'Честные цены на КТЖ билеты',
+  'home.honestText': 'Купить билеты на поезд без очереди и даже не выходя из дома? Легко! На нашем сервисе можно купить билет онлайн без скрытых комиссий и сборов. Вы выбираете направление, класс вагона и места. Наша поисковая система предлагает варианты и наличие билетов на поезд, выгодные по цене и удобные по сообщению.',
+  'home.supportTitle': 'Поддержка клиентов на каждом этапе',
+  'home.supportText': 'Специалисты нашей Службы заботы о клиентах готовы ответить на любые вопросы, связанные с поиском, бронированием и заказом билетов на поезд онлайн. Операторы говорят на русском, казахском и английском языках. Мы предоставим подробную информацию о том, как найти билеты по выгодной цене.',
+  'home.refundTitle': 'Возврат ж/д билета онлайн',
+  'home.refundText': 'Если ваши планы изменились и поездку пришлось отменить – не нужно стоять в очереди, чтобы вернуть билет. Экономить время и деньги с нами – просто: возврат железнодорожных билетов онлайн занимает считанные минуты. Достаточно войти в личный кабинет и создать запрос.',
+
+  // Выбор мест
+  'seats.carriageDefault': 'Вагон',
+  'seats.chooseCarriage': 'Выберите вагон',
+  'seats.chooseSeats': 'Выберите места ({carriage})',
+  'seats.all': 'Все',
+  'seats.bottomOnly': 'Только нижние',
+  'seats.available': 'Доступные',
+  'seats.selected': 'Выбранные',
+  'seats.unavailable': 'Недоступные',
+  'seats.toilet': 'Санузел',
+  'seats.conductor': 'Проводник',
+  'seats.route': 'Маршрут',
+  'seats.selectedCount': 'Выбрано мест:',
+  'seats.noneSelected': 'не выбрано',
+  'seats.total': 'Всего',
+  'seats.continue': 'Продолжить',
+  'seats.count': { one: '{count} место', few: '{count} места', many: '{count} мест', other: '{count} места' },
+};
