@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Steps from '../components/Steps';
+import { useI18n } from '../i18n/context';
+import { dayAndDate, formatDuration, isoDate, parseIsoDate } from '../i18n/format';
 
 export default function SeatSelectionPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, tc, tcar, locale } = useI18n();
   const carriageScrollRef = useRef(null);
 
   const passedTrain = location.state?.train;
@@ -13,77 +16,22 @@ export default function SeatSelectionPage() {
   const toCity = location.state?.toCity || 'Атырау';
   const selectedDate = location.state?.date || '2026-10-14';
 
-  const calculateArrivalDate = (depDateStr, durationText, depTimeStr = '22:30') => {
-    try {
-      if (!depDateStr) return 'чт, 22.10';
-      const parts = depDateStr.split('-');
-      if (parts.length !== 3) return depDateStr;
-
-      const [year, month, day] = parts.map(Number);
-      const [depH, depM] = depTimeStr.split(':').map(Number);
-
-      const depDate = new Date(year, month - 1, day, depH, depM);
-
-      let totalHours = 51;
-      let totalMins = 59;
-      if (durationText) {
-        const hMatch = durationText.match(/(\d+)ч/);
-        const mMatch = durationText.match(/(\d+)м/);
-        if (hMatch) totalHours = parseInt(hMatch[1], 10);
-        if (mMatch) totalMins = parseInt(mMatch[1], 10);
-      }
-
-      const durationMs = (totalHours * 60 + totalMins) * 60 * 1000;
-      const arrDate = new Date(depDate.getTime() + durationMs);
-
-      const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-      const dayName = days[arrDate.getDay()];
-      const dayNum = String(arrDate.getDate()).padStart(2, '0');
-      const monthNum = String(arrDate.getMonth() + 1).padStart(2, '0');
-      return `${dayName}, ${dayNum}.${monthNum}`;
-    } catch (e) {
-      return depDateStr;
-    }
-  };
-
-  const formatRussianDate = (dateInput) => {
-    try {
-      if (!dateInput) return 'ср, 14.10';
-      let d = new Date();
-      if (typeof dateInput === 'string' && dateInput.includes('-')) {
-        const parts = dateInput.split('-');
-        if (parts.length === 3) {
-          d = new Date(parts[0], parts[1] - 1, parts[2]);
-        }
-      } else if (typeof dateInput === 'string') {
-        const mapDays = { 
-          'mon': 'пн', 'tue': 'вт', 'wed': 'ср', 'thu': 'чт', 
-          'fri': 'пт', 'sat': 'сб', 'sun': 'вс',
-          'monday': 'пн', 'tuesday': 'вт', 'wednesday': 'ср', 
-          'thursday': 'чт', 'friday': 'пт', 'saturday': 'сб', 'sunday': 'вс'
-        };
-        let res = dateInput.toLowerCase();
-        for (const [en, ru] of Object.entries(mapDays)) {
-          res = res.replace(en, ru);
-        }
-        return res;
-      }
-
-      const days = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
-      const dayName = days[d.getDay()];
-      const dayNum = String(d.getDate()).padStart(2, '0');
-      const monthNum = String(d.getMonth() + 1).padStart(2, '0');
-      return `${dayName}, ${dayNum}.${monthNum}`;
-    } catch (e) {
-      return dateInput;
-    }
-  };
-
-  const formattedDepDate = formatRussianDate(selectedDate || passedTrain?.departure_date);
   const depTimeVal = passedTrain?.departure_time || '22:30';
   const durationVal = passedTrain?.duration_text || '51ч 59м';
 
-  const formattedArrDate = calculateArrivalDate(selectedDate || passedTrain?.departure_date, durationVal, depTimeVal);
+  // Дата прибытия: отправление плюс длительность в пути (текст сервера вида «40ч 40м»)
+  const departureDay = parseIsoDate(selectedDate);
+  const getArrivalDay = () => {
+    const [year, month, day] = selectedDate.split('-').map(Number);
+    const [depH, depM] = depTimeVal.split(':').map(Number);
+    const hours = Number((durationVal.match(/(\d+)ч/) || [])[1] || 0);
+    const minutes = Number((durationVal.match(/(\d+)м/) || [])[1] || 0);
+    const arrival = new Date(new Date(year, month - 1, day, depH, depM).getTime() + (hours * 60 + minutes) * 60000);
+    return Number.isNaN(arrival.getTime()) ? departureDay : arrival;
+  };
+  const arrivalDay = getArrivalDay();
+  const formattedDepDate = dayAndDate(locale, departureDay);
+  const formattedArrDate = dayAndDate(locale, arrivalDay);
 
   const trainData = {
     number: passedTrain?.number || '041Ц',
@@ -106,7 +54,7 @@ export default function SeatSelectionPage() {
   const coupeCarriages = allCarriages
     .filter(c => c.type === 'Купе')
     .map(c => ({
-      number: `${c.number} Купе`,
+      number: String(c.number),
       type: 'Купе',
       rawNumber: c.number,
       price: c.price,
@@ -117,7 +65,7 @@ export default function SeatSelectionPage() {
   const platskartCarriages = allCarriages
     .filter(c => c.type === 'Плацкарт')
     .map(c => ({
-      number: `${c.number} Плацкарт`,
+      number: String(c.number),
       type: 'Плацкарт',
       rawNumber: c.number,
       price: c.price,
@@ -187,6 +135,7 @@ export default function SeatSelectionPage() {
   };
 
   const totalPrice = selectedSeats.length * (activeCarriage?.price || 0);
+  const carriageLabel = (car) => `${car.rawNumber} ${tcar(car.type)}`;
 
   const goToBooking = () => {
     navigate('/booking', {
@@ -200,6 +149,8 @@ export default function SeatSelectionPage() {
         departureDate: trainData.departureDate,
         arrivalTime: trainData.arrivalTime,
         arrivalDate: trainData.arrivalDate,
+        departureDateIso: selectedDate,
+        arrivalDateIso: isoDate(arrivalDay),
         carriageNumber: activeCarriage?.rawNumber,
         carriageType: activeCarriage?.type,
         seats: selectedSeats.map(n => ({
@@ -279,12 +230,12 @@ export default function SeatSelectionPage() {
                 </div>
                 <div className="fw-bold fs-3">{trainData.departureTime}</div>
                 <div className="small text-muted">{trainData.departureDate}</div>
-                <div className="small fw-semibold">{trainData.departureStation}</div>
+                <div className="small fw-semibold">{tc(trainData.departureStation)}</div>
               </div>
 
               {/* Линия длительности */}
               <div className="text-center px-3 d-flex flex-column align-items-center justify-content-center pt-3">
-                <div className="small text-muted mb-1">{trainData.duration}</div>
+                <div className="small text-muted mb-1">{formatDuration(trainData.duration, t('time.hours'), t('time.minutes'))}</div>
                 <div style={{ height: '2px', backgroundColor: 'var(--border-color)', width: '100px' }}></div>
               </div>
 
@@ -292,7 +243,7 @@ export default function SeatSelectionPage() {
               <div className="d-flex flex-column" style={{ paddingTop: '28px' }}>
                 <div className="fw-bold fs-3">{trainData.arrivalTime}</div>
                 <div className="small text-muted">{trainData.arrivalDate}</div>
-                <div className="small fw-semibold">{trainData.arrivalStation}</div>
+                <div className="small fw-semibold">{tc(trainData.arrivalStation)}</div>
               </div>
 
             </div>
@@ -308,9 +259,9 @@ export default function SeatSelectionPage() {
                   minWidth: '140px' 
                 }}
               >
-                <div className="fw-bold small">Купе</div>
-                <div className="small text-muted">{trainData.coupeSeatsTotal} мест</div>
-                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)' }}>{trainData.coupePrice.toLocaleString()} ₸</div>
+                <div className="fw-bold small">{t('carriage.coupe')}</div>
+                <div className="small text-muted">{t('seats.count', { count: trainData.coupeSeatsTotal })}</div>
+                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)' }}>{trainData.coupePrice.toLocaleString(locale)} ₸</div>
               </div>
 
               <div 
@@ -322,16 +273,16 @@ export default function SeatSelectionPage() {
                   minWidth: '140px' 
                 }}
               >
-                <div className="fw-bold small">Плацкарт</div>
-                <div className="small text-muted">{trainData.platskartSeatsTotal} мест</div>
-                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)' }}>{trainData.platskartPrice.toLocaleString()} ₸</div>
+                <div className="fw-bold small">{t('carriage.platskart')}</div>
+                <div className="small text-muted">{t('seats.count', { count: trainData.platskartSeatsTotal })}</div>
+                <div className="fw-bold mt-1" style={{ color: 'var(--accent-teal)' }}>{trainData.platskartPrice.toLocaleString(locale)} ₸</div>
               </div>
             </div>
 
           </div>
 
           {/* ВЫБОР ВАГОНА */}
-          <h5 className="fw-bold mb-3">Выберите вагон</h5>
+          <h5 className="fw-bold mb-3">{t('seats.chooseCarriage')}</h5>
           <div className="position-relative mb-4">
             {showLeftArrow && (
               <button 
@@ -363,10 +314,10 @@ export default function SeatSelectionPage() {
                     }}
                   >
                     <div className="d-flex justify-content-between align-items-center mb-1 gap-2">
-                      <span className="fw-bold text-nowrap">{car.number}</span>
-                      <span className="fw-bold text-nowrap" style={{ color: 'var(--accent-teal)' }}>{car.price.toLocaleString()} ₸</span>
+                      <span className="fw-bold text-nowrap">{carriageLabel(car)}</span>
+                      <span className="fw-bold text-nowrap" style={{ color: 'var(--accent-teal)' }}>{car.price.toLocaleString(locale)} ₸</span>
                     </div>
-                    <div className="small text-muted">{car.seatsLeft} мест</div>
+                    <div className="small text-muted">{t('seats.count', { count: car.seatsLeft })}</div>
                   </div>
                 );
               })}
@@ -385,18 +336,18 @@ export default function SeatSelectionPage() {
 
           {/* ИНТЕРАКТИВНАЯ СХЕМА МЕСТ */}
           <div className="p-4 rounded-3" style={{ backgroundColor: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
-            <h5 className="fw-bold mb-3">Выберите места ({activeCarriage?.number || 'Вагон'})</h5>
+            <h5 className="fw-bold mb-3">{t('seats.chooseSeats', { carriage: activeCarriage ? carriageLabel(activeCarriage) : t('seats.carriageDefault') })}</h5>
 
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
               <div className="btn-group" role="group">
-                <button className={`btn btn-sm ${seatFilter === 'all' ? 'btn-teal' : 'btn-outline-secondary'}`} onClick={() => setSeatFilter('all')}>Все</button>
-                <button className={`btn btn-sm ${seatFilter === 'bottom' ? 'btn-teal' : 'btn-outline-secondary'}`} onClick={() => setSeatFilter('bottom')}>Только нижние</button>
+                <button className={`btn btn-sm ${seatFilter === 'all' ? 'btn-teal' : 'btn-outline-secondary'}`} onClick={() => setSeatFilter('all')}>{t('seats.all')}</button>
+                <button className={`btn btn-sm ${seatFilter === 'bottom' ? 'btn-teal' : 'btn-outline-secondary'}`} onClick={() => setSeatFilter('bottom')}>{t('seats.bottomOnly')}</button>
               </div>
 
               <div className="d-flex align-items-center gap-3 small text-muted">
-                <span className="d-flex align-items-center gap-1"><span style={{ width: 12, height: 12, backgroundColor: 'var(--seat-free)', borderRadius: 2 }}></span> Доступные</span>
-                <span className="d-flex align-items-center gap-1"><span style={{ width: 12, height: 12, backgroundColor: 'var(--seat-selected)', borderRadius: 2 }}></span> Выбранные</span>
-                <span className="d-flex align-items-center gap-1"><span style={{ width: 12, height: 12, backgroundColor: 'var(--seat-busy)', borderRadius: 2 }}></span> Недоступные</span>
+                <span className="d-flex align-items-center gap-1"><span style={{ width: 12, height: 12, backgroundColor: 'var(--seat-free)', borderRadius: 2 }}></span> {t('seats.available')}</span>
+                <span className="d-flex align-items-center gap-1"><span style={{ width: 12, height: 12, backgroundColor: 'var(--seat-selected)', borderRadius: 2 }}></span> {t('seats.selected')}</span>
+                <span className="d-flex align-items-center gap-1"><span style={{ width: 12, height: 12, backgroundColor: 'var(--seat-busy)', borderRadius: 2 }}></span> {t('seats.unavailable')}</span>
               </div>
             </div>
 
@@ -406,8 +357,8 @@ export default function SeatSelectionPage() {
                 
                 {/* Левый тамбур */}
                 <div className="d-flex gap-1 p-1 rounded border border-soft align-items-center justify-content-center" style={{ backgroundColor: 'var(--card-inset)', height: '76px', padding: '0 6px' }}>
-                  <div className="text-muted" title="Санузел" style={{ fontSize: '15px' }}>🚻</div>
-                  <div className="text-muted" title="Проводник" style={{ fontSize: '15px' }}>👨‍✈️</div>
+                  <div className="text-muted" title={t('seats.toilet')} style={{ fontSize: '15px' }}>🚻</div>
+                  <div className="text-muted" title={t('seats.conductor')} style={{ fontSize: '15px' }}>👨‍✈️</div>
                 </div>
 
                 {/* 9 секций купе/плацкарта */}
@@ -435,7 +386,7 @@ export default function SeatSelectionPage() {
 
                 {/* Правый тамбур */}
                 <div className="d-flex gap-1 p-1 rounded border border-soft align-items-center justify-content-center" style={{ backgroundColor: 'var(--card-inset)', height: '76px', padding: '0 8px' }}>
-                  <div className="text-muted" title="Санузел" style={{ fontSize: '15px' }}>🚻</div>
+                  <div className="text-muted" title={t('seats.toilet')} style={{ fontSize: '15px' }}>🚻</div>
                 </div>
 
               </div>
@@ -459,25 +410,25 @@ export default function SeatSelectionPage() {
         {/* ПРАВАЯ ПАНЕЛЬ «МАРШРУТ» */}
         <div className="col-lg-3">
           <div className="card p-4 shadow-sm sticky-top" style={{ backgroundColor: 'var(--card-bg)', color: 'var(--text-color)', border: '1px solid var(--border-color)', top: '20px' }}>
-            <h5 className="fw-bold mb-3 border-bottom border-soft pb-2">Маршрут</h5>
+            <h5 className="fw-bold mb-3 border-bottom border-soft pb-2">{t('seats.route')}</h5>
             <div className="mb-3">
-              <div className="fw-bold fs-6">{trainData.departureStation} ➔ {trainData.arrivalStation}</div>
+              <div className="fw-bold fs-6">{tc(trainData.departureStation)} ➔ {tc(trainData.arrivalStation)}</div>
               <div className="small text-muted">{trainData.departureDate} {trainData.departureTime} — {trainData.arrivalDate} {trainData.arrivalTime}</div>
             </div>
             <div className="mb-3 border-top border-soft pt-2">
-              <div className="small text-muted">Выбрано мест:</div>
-              <div className="fw-bold">{selectedSeats.join(', ') || 'не выбрано'}</div>
+              <div className="small text-muted">{t('seats.selectedCount')}</div>
+              <div className="fw-bold">{selectedSeats.join(', ') || t('seats.noneSelected')}</div>
             </div>
             <div className="d-flex justify-content-between align-items-center mb-4 border-top border-soft pt-3">
-              <span className="fw-bold fs-5">Всего</span>
-              <span className="fw-bold fs-4" style={{ color: 'var(--accent-teal)' }}>{totalPrice.toLocaleString()} ₸</span>
+              <span className="fw-bold fs-5">{t('seats.total')}</span>
+              <span className="fw-bold fs-4" style={{ color: 'var(--accent-teal)' }}>{totalPrice.toLocaleString(locale)} ₸</span>
             </div>
             <button 
               className="btn btn-teal w-100 fw-bold py-2"
               disabled={selectedSeats.length === 0}
               onClick={goToBooking}
             >
-              Продолжить
+              {t('seats.continue')}
             </button>
           </div>
         </div>
