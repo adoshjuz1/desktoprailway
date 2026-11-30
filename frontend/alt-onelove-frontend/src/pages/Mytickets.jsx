@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { trainsApi, apiErrorMessage } from '../api';
 import { useToast } from '../toast';
+import { useI18n } from '../i18n/context';
 
 const money = (n) => `${Math.round(n).toLocaleString('ru-RU')} ₸`;
 
@@ -11,20 +12,10 @@ const cardStyle = {
   borderColor: 'var(--border-color)',
 };
 
-const statusLabel = (s) => {
-  if (s === 'paid') return { text: 'Оплачен', className: 'text-success' };
-  if (s === 'cancelled' || s === 'canceled') return { text: 'Аннулирован', className: 'text-danger' };
+const statusLabel = (s, t) => {
+  if (s === 'paid') return { text: t('tickets.statusPaid'), className: 'text-success' };
+  if (s === 'cancelled' || s === 'canceled') return { text: t('tickets.statusCancelled'), className: 'text-danger' };
   return { text: s || '—', className: 'text-muted' };
-};
-
-// «1 пассажир», «2 пассажира», «5 пассажиров»
-const passengersText = (n) => {
-  const last = n % 10;
-  const lastTwo = n % 100;
-  if (lastTwo >= 11 && lastTwo <= 14) return `${n} пассажиров`;
-  if (last === 1) return `${n} пассажир`;
-  if (last >= 2 && last <= 4) return `${n} пассажира`;
-  return `${n} пассажиров`;
 };
 
 // Логин вошедшего пользователя (App.jsx сохраняет его в localStorage при входе)
@@ -39,6 +30,7 @@ const readUserEmail = () => {
 
 export default function Mytickets() {
   const toast = useToast();
+  const { t, tc } = useI18n();
   const [email] = useState(readUserEmail);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(Boolean(email));
@@ -53,7 +45,7 @@ export default function Mytickets() {
     trainsApi
       .get('/api/bookings', { params: { user_email: email } })
       .then((res) => setBookings(Array.isArray(res.data) ? res.data : []))
-      .catch(() => setError('Не удалось загрузить заказы'))
+      .catch(() => setError(t('tickets.loadError')))
       .finally(() => setLoading(false));
   }, [email]);
 
@@ -63,7 +55,7 @@ export default function Mytickets() {
       .get(`/api/bookings/${b.booking_id}/refund`, { params: { user_email: email } })
       .then(({ data }) => setRefund((r) => (r ? { ...r, info: data } : r)))
       .catch((err) =>
-        setRefund((r) => (r ? { ...r, error: apiErrorMessage(err, 'Не удалось получить условия возврата') } : r))
+        setRefund((r) => (r ? { ...r, error: apiErrorMessage(err, t('tickets.refundInfoError')) } : r))
       );
   };
 
@@ -75,10 +67,10 @@ export default function Mytickets() {
       setBookings((list) =>
         list.map((b) => (b.booking_id === id ? { ...b, status: 'cancelled', refund_amount: data.refund_amount } : b))
       );
-      toast.success(`Заказ №${id} отменён. Вернём ${money(data.refund_amount)} ${data.eta}.`);
+      toast.success(t('tickets.refundSuccess', { id, amount: money(data.refund_amount), eta: data.eta }));
       setRefund(null);
     } catch (err) {
-      setRefund((r) => (r ? { ...r, error: apiErrorMessage(err, 'Не удалось оформить возврат') } : r));
+      setRefund((r) => (r ? { ...r, error: apiErrorMessage(err, t('tickets.refundError')) } : r));
     } finally {
       setCancelling(false);
     }
@@ -88,14 +80,14 @@ export default function Mytickets() {
     return (
       <div className="card border rounded-4 p-5 text-center" style={cardStyle}>
         <div style={{ fontSize: '3rem' }}>🔒</div>
-        <h5 className="fw-bold mt-3 mb-2">Войдите в аккаунт</h5>
-        <p className="text-muted small mb-0">Заказы отображаются после входа.</p>
+        <h5 className="fw-bold mt-3 mb-2">{t('tickets.loginRequired')}</h5>
+        <p className="text-muted small mb-0">{t('tickets.loginHint')}</p>
       </div>
     );
   }
 
   if (loading) {
-    return <div className="text-muted py-5 text-center">Загрузка заказов…</div>;
+    return <div className="text-muted py-5 text-center">{t('tickets.loading')}</div>;
   }
 
   if (error) {
@@ -106,12 +98,12 @@ export default function Mytickets() {
     return (
       <div className="card border rounded-4 p-5 text-center" style={cardStyle}>
         <div style={{ fontSize: '3rem' }}>🧳</div>
-        <h5 className="fw-bold mt-3 mb-2">Заказы отсутствуют</h5>
+        <h5 className="fw-bold mt-3 mb-2">{t('tickets.emptyTitle')}</h5>
         <p className="text-muted small mb-4">
-          После бронирования билетов ваш заказ будет отображаться здесь
+          {t('tickets.emptyText')}
         </p>
         <Link to="/" className="btn btn-teal px-4">
-          Перейти к поиску
+          {t('tickets.toSearch')}
         </Link>
       </div>
     );
@@ -120,7 +112,7 @@ export default function Mytickets() {
   return (
     <div className="d-flex flex-column gap-3">
       {bookings.map((b) => {
-        const st = statusLabel(b.status);
+        const st = statusLabel(b.status, t);
         const isOpen = expanded === b.booking_id;
         const isCancelled = b.status === 'cancelled';
         return (
@@ -129,26 +121,26 @@ export default function Mytickets() {
               <div>
                 <div className="small text-muted mb-1">№ {b.booking_id}</div>
                 <div className="fw-bold">
-                  {b.from_city} → {b.to_city}
+                  {tc(b.from_city)} → {tc(b.to_city)}
                 </div>
                 <div className="small text-muted">
                   {b.departure_time}
                   {b.departure_time ? ', ' : ''}
                   {b.travel_date}
-                  {b.passengers_count ? `, ${passengersText(b.passengers_count)}` : ''}
+                  {b.passengers_count ? `, ${t('tickets.passengers', { count: b.passengers_count })}` : ''}
                 </div>
               </div>
               <div className="text-end">
                 <div className={`fw-semibold ${st.className}`}>{st.text}</div>
                 <div className="fw-bold">{money(b.total_price)}</div>
                 {isCancelled && b.refund_amount != null && (
-                  <div className="small text-muted">Возврат: {money(b.refund_amount)}</div>
+                  <div className="small text-muted">{t('tickets.refundAmount', { amount: money(b.refund_amount) })}</div>
                 )}
               </div>
               <div className="d-flex gap-2">
                 {b.status === 'paid' && (
                   <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => openRefund(b)}>
-                    Вернуть билеты
+                    {t('tickets.refundBtn')}
                   </button>
                 )}
                 <button
@@ -156,7 +148,7 @@ export default function Mytickets() {
                   className="btn btn-sm btn-outline-secondary"
                   onClick={() => setExpanded(isOpen ? null : b.booking_id)}
                 >
-                  {isOpen ? 'Скрыть' : 'Подробнее'}
+                  {isOpen ? t('tickets.hide') : t('tickets.details')}
                 </button>
               </div>
             </div>
@@ -164,7 +156,7 @@ export default function Mytickets() {
             {isOpen && (
               <div className="mt-3 pt-3 border-top" style={{ borderColor: 'var(--border-color)' }}>
                 <div className="small text-muted mb-2">
-                  Поезд {b.train_number} · вагон {b.carriage_number}
+                  {t('tickets.trainInfo', { number: b.train_number, carriage: b.carriage_number })}
                 </div>
                 {(b.tickets || []).map((t) => (
                   <div
@@ -172,7 +164,7 @@ export default function Mytickets() {
                     className="d-flex justify-content-between small mb-1"
                   >
                     <span>
-                      Место {t.seat_number}
+                      {t('tickets.seat', { n: t.seat_number })}
                       {t.passenger ? ` · ${t.passenger}` : ''}
                     </span>
                     <span>{money(t.price)}</span>
@@ -180,7 +172,7 @@ export default function Mytickets() {
                 ))}
                 {b.extras_price > 0 && (
                   <div className="d-flex justify-content-between small text-muted">
-                    <span>Доп. услуги</span>
+                    <span>{t('order.extras')}</span>
                     <span>{money(b.extras_price)}</span>
                   </div>
                 )}
@@ -197,15 +189,15 @@ export default function Mytickets() {
             <div className="modal-dialog modal-dialog-centered">
               <div className="modal-content">
                 <div className="modal-header">
-                  <h5 className="modal-title fw-bold">Возврат билетов</h5>
-                  <button type="button" className="btn-close" aria-label="Закрыть" onClick={() => setRefund(null)}></button>
+                  <h5 className="modal-title fw-bold">{t('tickets.refundTitle')}</h5>
+                  <button type="button" className="btn-close" aria-label={t('tickets.close')} onClick={() => setRefund(null)}></button>
                 </div>
                 <div className="modal-body">
                   <div className="small text-muted mb-3">
-                    Заказ № {refund.booking.booking_id}: {refund.booking.from_city} → {refund.booking.to_city}, {refund.booking.travel_date}
+                    {t('order.paid', { id: refund.booking.booking_id }).replace('оплачен', '').replace('has been paid', '').replace('төленді', '')} {tc(refund.booking.from_city)} → {tc(refund.booking.to_city)}, {refund.booking.travel_date}
                   </div>
 
-                  {!refund.info && !refund.error && <div className="text-muted">Считаем сумму возврата…</div>}
+                  {!refund.info && !refund.error && <div className="text-muted">{t('tickets.calculating')}</div>}
 
                   {refund.error && <div className="alert alert-danger mb-0">{refund.error}</div>}
 
@@ -215,22 +207,21 @@ export default function Mytickets() {
 
                   {refund.info && refund.info.allowed && (
                     <>
-                      <div className="fs-5 fw-bold">Вернём {money(refund.info.refund_amount)}</div>
+                      <div className="fs-5 fw-bold">{t('tickets.willRefund', { amount: money(refund.info.refund_amount) })}</div>
                       <div className="text-muted small mb-3">
-                        {refund.info.percent}% от стоимости билетов, {refund.info.eta}.
-                        Дополнительные услуги не возвращаются.
+                        {t('tickets.refundDetails', { percent: refund.info.percent, eta: refund.info.eta })}
                       </div>
-                      <div className="small">Места освободятся, отменить возврат будет нельзя.</div>
+                      <div className="small">{t('tickets.seatsFree')}</div>
                     </>
                   )}
                 </div>
                 <div className="modal-footer">
                   <button type="button" className="btn btn-outline-secondary" onClick={() => setRefund(null)}>
-                    {refund.info && refund.info.allowed ? 'Оставить билеты' : 'Закрыть'}
+                    {refund.info && refund.info.allowed ? t('tickets.keep') : t('tickets.close')}
                   </button>
                   {refund.info && refund.info.allowed && (
                     <button type="button" className="btn btn-danger" disabled={cancelling} onClick={confirmRefund}>
-                      {cancelling ? 'Оформляем…' : 'Вернуть билеты'}
+                      {cancelling ? t('tickets.refunding') : t('tickets.confirmRefund')}
                     </button>
                   )}
                 </div>
